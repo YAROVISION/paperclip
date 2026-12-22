@@ -213,7 +213,7 @@ it("connects Boundless with bearer API key routing and preserves region on recon
   });
 
   await vi.waitFor(() => {
-    expect(container.textContent).toContain("Connect Boundless");
+    expect(container.textContent).toContain("Підключити Boundless");
   });
   expect(container.querySelector('[aria-label="Region"]')).not.toBeNull();
   expect(container.querySelector('[aria-label="Authentication"]')).toBeNull();
@@ -254,5 +254,88 @@ it("connects Boundless with bearer API key routing and preserves region on recon
     mode: "shared",
     connectionId: "11111111-1111-4111-8111-111111111111",
     grantId: "22222222-2222-4222-8222-222222222222",
+  }));
+});
+
+it("renders DeepSeek button and pre-fills default URL, chat format, bearer auth, and models", async () => {
+  listAiConnectionsMock.mockResolvedValue({
+    currentUserId: "user-1",
+    canManageConnections: true,
+    connections: [],
+    pools: [],
+    pluginProviders: [],
+  });
+  createAiConnectionMock.mockResolvedValue({
+    connectionId: "33333333-3333-4333-8333-333333333333",
+    grantId: "44444444-4444-4444-8444-444444444444",
+  });
+
+  const onComplete = vi.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  flushSync(() => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <AiProviderSetup
+          companyId="company-1"
+          onCancel={vi.fn()}
+          onComplete={onComplete}
+        />
+      </QueryClientProvider>,
+    );
+  });
+
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("DeepSeek");
+  });
+
+  const deepseekButton = Array.from(container.querySelectorAll("button")).find((btn) =>
+    btn.textContent?.includes("DeepSeek"),
+  );
+  expect(deepseekButton).toBeDefined();
+
+  flushSync(() => {
+    deepseekButton!.click();
+  });
+
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("Підключити DeepSeek");
+  });
+
+  const urlInput = container.querySelector<HTMLInputElement>('input[aria-label="Provider URL"]');
+  const apiKeyInput = container.querySelector<HTMLInputElement>('input[aria-label="API key"]');
+  expect(urlInput?.value).toBe("https://api.deepseek.com");
+  expect(apiKeyInput).not.toBeNull();
+
+  const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  flushSync(() => {
+    valueSetter.call(apiKeyInput, "sk-deepseek-test-key");
+    apiKeyInput!.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+  const form = container.querySelector("form")!;
+  flushSync(() => {
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  });
+
+  await vi.waitFor(() => {
+    expect(createAiConnectionMock).toHaveBeenCalledTimes(1);
+  });
+  expect(createAiConnectionMock).toHaveBeenCalledWith("company-1", expect.objectContaining({
+    provider: "openai",
+    method: "api_key",
+    name: "Company DeepSeek",
+    ownership: "shared",
+    apiKey: "sk-deepseek-test-key",
+    routing: {
+      kind: "gateway",
+      protocol: "chat",
+      baseUrl: "https://api.deepseek.com",
+      auth: "bearer",
+      models: [
+        { id: "deepseek-flash" },
+        { id: "deepseek-v4-pro" },
+      ],
+    },
   }));
 });

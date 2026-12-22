@@ -553,7 +553,7 @@ export function Dashboard() {
         <InlineBanner
           tone="warning"
           icon={PauseCircle}
-          title={`${pausedImportedCount} imported agent${pausedImportedCount === 1 ? " is" : "s are"} paused and will not run.`}
+          title={`${pausedImportedCount} імпортованих агентів на паузі і не запускатимуться.`}
           actions={
             <Button
               size="sm"
@@ -561,24 +561,24 @@ export function Dashboard() {
               disabled={resumeImportedAgents.isPending}
               data-testid="dashboard-resume-imported-agents"
             >
-              {resumeImportedAgents.isPending ? "Resuming…" : "Resume all"}
+              {resumeImportedAgents.isPending ? "Відновлення…" : "Відновити всіх"}
             </Button>
           }
         >
-          Agents from an organization import arrive paused as a safety default. Resume them so assigned tasks can start.
+          Агенти після імпорту організації за замовчуванням ставляться на паузу для безпеки. Відновіть їх, щоб призначені завдання могли запускатися.
         </InlineBanner>
       ) : pausedBanner?.kind === "all-paused" ? (
         <InlineBanner
           tone="warning"
           icon={PauseCircle}
-          title="All agents in this organization are paused — nothing will run."
+          title="Усі агенти в цій організації на паузі — нічого не запуститься."
           actions={
             <Button variant="ghost" size="sm" asChild>
-              <Link to="/agents">Review agents</Link>
+              <Link to="/agents">Переглянути агентів</Link>
             </Button>
           }
         >
-          Resume at least one agent to let assigned tasks start.
+          Відновіть хоча б одного агента, щоб призначені завдання могли запускатися.
         </InlineBanner>
       ) : null}
 
@@ -587,14 +587,14 @@ export function Dashboard() {
           <div className="flex items-center gap-2.5">
             <Bot className={uiStyle("h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0", "h-4 w-4 text-warning shrink-0")} />
             <p className={uiStyle("text-sm text-amber-900 dark:text-amber-100", "text-sm text-warning")}>
-              You have no agents.
+              У вас ще немає агентів.
             </p>
           </div>
           <button
             onClick={() => openOnboarding({ initialStep: 3, companyId: selectedCompanyId! })}
             className={`text-sm font-medium ${uiStyle("text-amber-700 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-100", "text-warning hover:text-foreground")} underline underline-offset-2 shrink-0`}
           >
-            Create one here
+            Створити тут
           </button>
         </div>
       )}
@@ -609,15 +609,15 @@ export function Dashboard() {
                 <PauseCircle className={uiStyle("mt-0.5 h-4 w-4 shrink-0 text-red-700 dark:text-red-300", "mt-0.5 h-4 w-4 shrink-0 text-destructive")} />
                 <div>
                   <p className={uiStyle("text-sm font-medium text-red-950 dark:text-red-50", "text-sm font-medium text-destructive")}>
-                    {data.budgets.activeIncidents} active budget incident{data.budgets.activeIncidents === 1 ? "" : "s"}
+                    Активних інцидентів бюджету: {data.budgets.activeIncidents}
                   </p>
                   <p className={uiStyle("text-xs text-red-900/70 dark:text-red-100/70", "text-xs text-destructive")}>
-                    {data.budgets.pausedAgents} agents paused · {data.budgets.pausedProjects} projects paused · {data.budgets.pendingApprovals} pending budget approvals
+                    {data.budgets.pausedAgents} агентів на паузі · {data.budgets.pausedProjects} проєктів на паузі · {data.budgets.pendingApprovals} бюджетів очікують підтвердження
                   </p>
                 </div>
               </div>
               <Link to="/costs" className={`text-sm underline underline-offset-2 ${uiStyle("text-red-900 dark:text-red-100", "text-destructive")}`}>
-                Open budgets
+                Відкрити бюджети
               </Link>
             </div>
           ) : null}
@@ -627,13 +627,13 @@ export function Dashboard() {
               appearance={designSandbox ? "card" : "plain"}
               icon={Bot}
               value={data.agents.active + data.agents.running + data.agents.paused + data.agents.error}
-              label="Agents Enabled"
+              label="Активні агенти"
               to="/agents"
               description={
                 <span>
-                  {data.agents.running} running{", "}
-                  {data.agents.paused} paused{", "}
-                  {data.agents.error} errors
+                  {data.agents.running} працює{", "}
+                  {data.agents.paused} на паузі{", "}
+                  {data.agents.error} помилок
                 </span>
               }
             />
@@ -641,12 +641,12 @@ export function Dashboard() {
               appearance={designSandbox ? "card" : "plain"}
               icon={CircleDot}
               value={data.tasks.inProgress}
-              label="Tasks In Progress"
+              label="Завдання в роботі"
               to="/issues"
               description={
                 <span>
-                  {data.tasks.open} open{", "}
-                  {data.tasks.blocked} blocked
+                  {data.tasks.open} відкрито{", "}
+                  {data.tasks.blocked} заблоковано
                 </span>
               }
             />
@@ -654,13 +654,13 @@ export function Dashboard() {
               appearance={designSandbox ? "card" : "plain"}
               icon={DollarSign}
               value={formatCents(data.costs.monthSpendCents)}
-              label="Month Spend"
+              label="Витрати за місяць"
               to="/costs"
               description={
                 <span>
                   {data.costs.monthBudgetCents > 0
-                    ? `${data.costs.monthUtilizationPercent}% of ${formatCents(data.costs.monthBudgetCents)} budget`
-                    : "Unlimited budget"}
+                    ? `${data.costs.monthUtilizationPercent}% з бюджету ${formatCents(data.costs.monthBudgetCents)}`
+                    : "Безлімітний бюджет"}
                 </span>
               }
             />
@@ -668,32 +668,32 @@ export function Dashboard() {
               appearance={designSandbox ? "card" : "plain"}
               icon={ShieldCheck}
               value={data.pendingApprovals + data.budgets.pendingApprovals}
-              label="Pending Approvals"
+              label="Очікують підтвердження"
               to="/approvals"
               description={
                 <span>
                   {data.budgets.pendingApprovals > 0
-                    ? `${data.budgets.pendingApprovals} budget overrides awaiting review`
-                    : "Awaiting review"}
+                    ? `${data.budgets.pendingApprovals} перевищень бюджету на розгляді`
+                    : "Очікує розгляду"}
                 </span>
               }
             />
           </div>
 
           <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2", SHOW_TASK_PRIORITY_UI ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
-            <ChartCard title="Run Activity" subtitle="Last 14 days">
+            <ChartCard title="Активність запусків" subtitle="Останні 14 днів">
               <RunActivityChart activity={data.runActivity} />
             </ChartCard>
             {/* PAP-411: "Tasks by Priority" chart hidden behind SHOW_TASK_PRIORITY_UI. */}
             {SHOW_TASK_PRIORITY_UI && (
-              <ChartCard title="Tasks by Priority" subtitle="Last 14 days">
+              <ChartCard title="Завдання за пріоритетом" subtitle="Останні 14 днів">
                 <PriorityChart issues={issues ?? []} />
               </ChartCard>
             )}
-            <ChartCard title="Tasks by Status" subtitle="Last 14 days">
+            <ChartCard title="Завдання за статусом" subtitle="Останні 14 днів">
               <IssueStatusChart issues={issues ?? []} />
             </ChartCard>
-            <ChartCard title="Success Rate" subtitle="Last 14 days">
+            <ChartCard title="Успішність" subtitle="Останні 14 днів">
               <SuccessRateChart activity={data.runActivity} />
             </ChartCard>
           </div>
@@ -711,7 +711,7 @@ export function Dashboard() {
             {recentActivity.length > 0 && (
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
-                  Recent Activity
+                  Остання активність
                 </h3>
                 <Card className="@container block py-0 divide-y divide-border overflow-hidden">
                   {designSandbox && !uiRefresh ? <ActivityList events={recentActivity} agentMap={agentMap} userProfileMap={userProfileMap} entityNameMap={entityNameMap} entityTitleMap={entityTitleMap} rowClassName={event => animatedActivityIds.has(event.id) ? "activity-row-enter" : undefined} /> : recentActivity.map((event) => (
@@ -733,11 +733,11 @@ export function Dashboard() {
             {/* Recent Tasks */}
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
-                Recent Tasks
+                Останні завдання
               </h3>
               {recentIssues.length === 0 ? (
                 <Card className="block p-4">
-                  <p className="text-sm text-muted-foreground">No tasks yet.</p>
+                  <p className="text-sm text-muted-foreground">Поки немає завдань.</p>
                 </Card>
               ) : (
                 uiRefresh ? (

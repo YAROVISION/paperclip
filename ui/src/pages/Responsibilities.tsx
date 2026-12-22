@@ -236,10 +236,10 @@ function OwnerDashboard({ selectedCompanyId, ownerUserId }: { selectedCompanyId:
           ) : null
         ) : (
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-2xl font-semibold text-foreground">Dashboard</h1>
+            <h1 className="text-2xl font-semibold text-foreground">Дашборд</h1>
             {view === "full" ? (
               <>
-                <p className="text-sm text-muted-foreground">What you own, whether each one is meeting its bar, and the work underneath.</p>
+                <p className="text-sm text-muted-foreground">Ваші зони відповідальності, їхній прогрес та пов’язані завдання.</p>
                 {overview ? <ProvenanceLine responsibilities={overview.responsibilities} agentName={agentName} /> : null}
               </>
             ) : null}
@@ -248,14 +248,14 @@ function OwnerDashboard({ selectedCompanyId, ownerUserId }: { selectedCompanyId:
         <div className="flex flex-wrap items-center justify-end gap-2">
           {visiting ? (
             <Button variant="ghost" onClick={leave} data-dashboard-back="">
-              Back
+              Назад
             </Button>
           ) : null}
           {view === "outline_v2" ? (
             // The page's one primary action, last in the row after search.
             <Button onClick={() => setAddingArea(true)}>
               <Plus aria-hidden="true" />
-              New area
+              Новий напрям
             </Button>
           ) : null}
           {view === "full" || view === "board" ? (

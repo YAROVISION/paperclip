@@ -28,6 +28,7 @@ import { useConnectionModelsState } from "./ai-connections/useConnectionModels";
 import { useManagedAiHarnessChoices } from "./new-agent/ManagedAiHarnessTiles";
 import { OnboardingGatewaySetup } from "./onboarding/OnboardingGatewaySetup";
 import { OnboardingManagedHarnessStep } from "./onboarding/OnboardingManagedHarnessStep";
+import { AiProviderSetup } from "./ai-connections/AiProviderSetup";
 import { AppLogo } from "@/pages/apps/AppLogo";
 import { randomAgentAppearance, resolveAgentAppearance, agentAppearanceSchema } from "@paperclipai/shared";
 import { OnboardingCharacter } from "./onboarding/OnboardingCharacter";
@@ -517,6 +518,7 @@ function OnboardingWizardInner({
       && typeof saved.openedClaudeSessionId === "string" ? saved.openedClaudeSessionId : null);
   const [sourcePicked, setSourcePicked] = useState(Boolean(openedClaudeSessionId));
   const [selectedManagedHarnessKey, setSelectedManagedHarnessKey] = useState<string | null>(null);
+  const [deepseekSelected, setDeepseekSelected] = useState(false);
   const [desktopNudgeDismissedFor, setDesktopNudgeDismissedFor] = useState<string | null>(null);
   const modelSourceContainer = useRef<HTMLDivElement>(null);
   const [setupNameConflict, setSetupNameConflict] = useState<string | null>(null);
@@ -2231,6 +2233,81 @@ function OnboardingWizardInner({
     }
   }
 
+  async function handleConnectDeepSeek(
+    binding: Exclude<AiConnectionBinding, { mode: "responsible_user" }>,
+  ) {
+    if (!createdCompanyId || loading) return;
+    const companyId = createdCompanyId;
+    const attempt = ++connectAttemptRef.current;
+    hiringAgentRef.current = attempt;
+    const isCurrent = () => stillTheSameCompany(companyId) && connectAttemptRef.current === attempt;
+    setLoading(true);
+    setError(null);
+    const hireName = agentName.trim() || AGENT_ROLE_LABELS[agentRole];
+    const adapterConfig = { model: "paperclip/deepseek-flash" };
+    try {
+      if (createdAgentId) {
+        const existingAgent = await agentsApi.get(createdAgentId, companyId);
+        if (!isCurrent()) return;
+        await agentsApi.update(
+          createdAgentId,
+          {
+            name: hireName,
+            appearance: agentAppearance,
+            adapterType: "opencode_local",
+            runner: "auto",
+            adapterConfig,
+            ...(restoredSetup?.companyId === companyId && restoredSetup.defaultEnvironmentId
+              ? { defaultEnvironmentId: resolvedLoginEnvironmentId }
+              : {}),
+            runtimeConfig: buildSetupRuntimeConfig(existingAgent, binding),
+          },
+          companyId,
+        );
+        if (!isCurrent()) return;
+        queryClient.invalidateQueries({ queryKey: queryKeys.agents.list(companyId) });
+        setStep(5);
+        return;
+      }
+
+      await setupSave.current.catch(() => {});
+      if (!isCurrent()) return;
+      const hire = await agentsApi.hire(companyId, {
+        ...(setupAgentId ? { setupAgentId } : {}),
+        name: hireName,
+        appearance: agentAppearance,
+        role: agentRole,
+        ...(restoredSetup?.companyId === companyId ? { reportsTo: restoredSetup.reportsTo } : {}),
+        adapterType: "opencode_local",
+        adapterConfig,
+        onboardingFirstAgent: true,
+        ...(restoredSetup?.companyId === companyId && restoredSetup.defaultEnvironmentId
+          ? { defaultEnvironmentId: resolvedLoginEnvironmentId }
+          : {}),
+        runtimeConfig: buildSetupRuntimeConfig(undefined, binding),
+      });
+      if (!isCurrent()) return;
+      if (hire.approval) {
+        await approvalsApi.approve(
+          hire.approval.id,
+          "Approved during onboarding first-agent setup.",
+        );
+        queryClient.invalidateQueries({ queryKey: queryKeys.approvals.list(companyId) });
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.agents.list(companyId) });
+      setCreatedAgentId(hire.agent.id);
+      setStep(5);
+    } catch (err) {
+      if (isCurrent()) {
+        setError(err instanceof Error ? err.message : "Failed to connect DeepSeek");
+      }
+    } finally {
+      if (isCurrent()) {
+        setLoading(false);
+      }
+    }
+  }
+
   async function handleConnectManagedHarness(managed: ManagedAiHarnessOption) {
     if (!createdCompanyId || loading) return;
     const companyId = createdCompanyId;
@@ -2821,12 +2898,45 @@ function OnboardingWizardInner({
                           label: CONNECT_SOURCE_NAMES[opt.type] ?? opt.label,
                           icon: <ModelSourceMark type={opt.type} Fallback={opt.icon} />,
                         })),
+                        {
+                          id: "deepseek",
+                          label: "DeepSeek",
+                          icon: (
+                            <AppLogo
+                              name="DeepSeek"
+                              brandKey="deepseek"
+                              size={24}
+                              compact
+                            />
+                          ),
+                        },
                       ]}
                       mode={null}
-                      selectedId={activeManagedHarness ? activeManagedHarness.choiceId : sourceSelected ? adapterType : null}
+                      selectedId={
+                        deepseekSelected
+                          ? "deepseek"
+                          : activeManagedHarness
+                            ? activeManagedHarness.choiceId
+                            : sourceSelected
+                              ? adapterType
+                              : null
+                      }
                       collapsed={sourceSelected}
                       onSelect={(id) => {
                         if (sourceSelected) return;
+                        if (id === "deepseek") {
+                          setDeepseekSelected(true);
+                          setSelectedManagedHarnessKey(null);
+                          setSourcePicked(true);
+                          setConnectPhase("ready");
+                          setGatewayConnection(undefined);
+                          connectedProviderRef.current = null;
+                          setError(null);
+                          setAdapterEnvResult(null);
+                          setAdapterEnvError(null);
+                          return;
+                        }
+                        setDeepseekSelected(false);
                         const managedPluginKey = parseManagedAiHarnessChoiceId(id);
                         if (managedPluginKey) {
                           const matched = managedHarnesses.find((item) => item.pluginKey === managedPluginKey);
@@ -2877,6 +2987,28 @@ function OnboardingWizardInner({
                       </p>
                     )}
                   </div>
+
+                  {sourceSelected && createdCompanyId && deepseekSelected && (
+                    <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
+                      <AiProviderSetup
+                        companyId={createdCompanyId}
+                        agentId={setupAgentId ?? undefined}
+                        environmentId={resolvedLoginEnvironmentId ?? undefined}
+                        initialProvider="deepseek"
+                        hideProviderHeading
+                        submitLabel="Connect DeepSeek"
+                        onCancel={() => {
+                          setDeepseekSelected(false);
+                          setSourcePicked(false);
+                          setConnectPhase("idle");
+                          setError(null);
+                        }}
+                        onComplete={(binding) => {
+                          void handleConnectDeepSeek(binding);
+                        }}
+                      />
+                    </div>
+                  )}
 
                   {sourceSelected && createdCompanyId && activeManagedHarness && (
                     <OnboardingManagedHarnessStep

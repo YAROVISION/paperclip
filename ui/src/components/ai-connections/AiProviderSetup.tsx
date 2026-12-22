@@ -49,6 +49,11 @@ const providers = [
   { id: "google", name: "Antigravity", description: "Antigravity sign-in or Gemini API key" },
   { id: "xai", name: "xAI", description: "Grok subscription or API key" },
   {
+    id: "deepseek",
+    name: "DeepSeek",
+    description: "DeepSeek API (deepseek-flash, deepseek-v4-pro)",
+  },
+  {
     id: "openrouter",
     name: "OpenRouter",
     description: "Models through one API key",
@@ -138,17 +143,23 @@ export function AiProviderSetup({
   const [allAgentsChoice, setAllAgents] = useState<boolean>();
   const [agentIds, setAgentIds] = useState(new Set(agentId ? [agentId] : []));
   const [protocol, setProtocol] = useState<AiProviderRouting["protocol"]>(
-    reconnect?.routing?.protocol ?? initialProtocol ?? "responses",
+    reconnect?.routing?.protocol ?? initialProtocol ?? (initialProvider === "deepseek" ? "chat" : "responses"),
   );
   const [auth, setAuth] = useState<AiProviderRouting["auth"]>(
     reconnect?.routing?.auth ?? "bearer",
   );
-  const [baseUrl, setBaseUrl] = useState(reconnect?.routing?.baseUrl ?? "");
+  const [baseUrl, setBaseUrl] = useState(
+    reconnect?.routing?.baseUrl ??
+      (initialProvider === "deepseek"
+        ? (initialProtocol === "messages" ? "https://api.deepseek.com/anthropic" : "https://api.deepseek.com")
+        : ""),
+  );
   const [region, setRegion] = useState(
     reconnect?.routing?.region ?? (initialProvider === "boundless" ? "us" : "us-east-1"),
   );
   const [models, setModels] = useState(
-    reconnect?.routing?.models.map((m) => m.id).join(", ") ?? "",
+    reconnect?.routing?.models.map((m) => m.id).join(", ") ??
+      (initialProvider === "deepseek" ? "deepseek-flash, deepseek-v4-pro" : ""),
   );
   const [apiKey, setApiKey] = useState("");
   const client = useQueryClient();
@@ -166,7 +177,7 @@ export function AiProviderSetup({
   const selectedPlugin = pluginKey ? pluginProviders.find((p) => p.pluginKey === pluginKey) : undefined;
   const isPluginProvider = Boolean(pluginKey);
   const label = providerLabel ?? selectedPlugin?.name ?? providers.find((p) => p.id === provider)?.name ?? (provider === "github" ? "GitHub Copilot" : "provider");
-  const advanced = reconnect ? Boolean(reconnect.routing) : isPluginProvider || ["openrouter", "boundless", "bedrock", "gateway", "local"].includes(provider ?? "");
+  const advanced = reconnect ? Boolean(reconnect.routing) : isPluginProvider || ["deepseek", "openrouter", "boundless", "bedrock", "gateway", "local"].includes(provider ?? "");
   const effectiveProtocol = selectedPlugin?.protocol ?? (reconnect?.routing?.kind === "plugin" ? reconnect.routing.protocol : protocol);
   const nativeProvider: AiProvider =
     isPluginProvider
@@ -177,7 +188,7 @@ export function AiProviderSetup({
         ? "anthropic"
         : provider === "boundless"
           ? "openai"
-          : provider === "gateway" || provider === "local"
+          : provider === "deepseek" || provider === "gateway" || provider === "local"
             ? protocol === "messages"
               ? "anthropic"
               : "openai"
@@ -225,14 +236,14 @@ export function AiProviderSetup({
           })
         : reconnect?.routing ??
           aiProviderRoutingSchema.parse({
-            kind: provider,
+            kind: provider === "deepseek" ? "gateway" : provider,
             protocol: provider === "bedrock" ? "bedrock" : provider === "boundless" ? "chat" : protocol,
             auth: provider === "openrouter" || provider === "boundless" ? "bearer" : auth,
             ...(provider === "bedrock"
               ? { region }
               : provider === "boundless"
                 ? { region: region === "eu" ? "eu" : "us" }
-                : provider === "gateway" || provider === "local"
+                : provider === "deepseek" || provider === "gateway" || provider === "local"
                   ? { baseUrl }
                   : {}),
             models: models
@@ -273,6 +284,15 @@ export function AiProviderSetup({
       setProvider(id as ProviderChoice);
       if (id === "boundless") setRegion("us");
       else if (id === "bedrock") setRegion("us-east-1");
+      else if (id === "deepseek") {
+        setBaseUrl("https://api.deepseek.com");
+        setProtocol("chat");
+        setModels("deepseek-flash, deepseek-v4-pro");
+      } else if (id === "gateway" || id === "local") {
+        setBaseUrl("");
+        setProtocol(initialProtocol ?? "responses");
+        setModels("");
+      }
     }
     setStep("connect");
     setApiKey("");
@@ -367,26 +387,26 @@ export function AiProviderSetup({
         <div className="space-y-2">
           <h2 className="text-xl font-semibold">
             {step === "provider"
-              ? "Connect a model provider"
-              : `${reconnect ? "Reconnect" : "Connect"} ${label}`}
+              ? "Підключення провайдера моделей"
+              : `${reconnect ? "Перепідключити" : "Підключити"} ${label}`}
           </h2>
         </div>
       )}
-      {agentsView.kind === "error" && <QueryErrorState size="inline" error={agents.error} action="load agents" onRetry={agentsView.retry} retrying={agentsView.isFetching} />}
+      {agentsView.kind === "error" && <QueryErrorState size="inline" error={agents.error} action="завантажити агентів" onRetry={agentsView.retry} retrying={agentsView.isFetching} />}
       {step === "provider" ? (
         <>
           {providerGrid ? choices(advancedOnly || undefined) : advancedOnly ? choices(true) : <>
           {choices(false)}
           <details>
             <summary className="cursor-pointer text-sm text-muted-foreground">
-              Advanced providers
+              Розширені провайдери
             </summary>
             <div className="pt-4">{choices(true)}</div>
           </details>
           </>}
           {!hideCancel && (
             <Button type="button" variant="ghost" onClick={onCancel}>
-              Cancel
+              Скасувати
             </Button>
           )}
         </>
@@ -470,10 +490,10 @@ export function AiProviderSetup({
               )}
             </div>
           )}
-          {(provider === "gateway" || provider === "local") && (
+          {(provider === "deepseek" || provider === "gateway" || provider === "local") && (
             <>
               <label className="block space-y-2 text-xs text-muted-foreground">
-                Provider URL
+                URL провайдера
                 <Input
                   aria-label="Provider URL"
                   placeholder={
@@ -487,11 +507,24 @@ export function AiProviderSetup({
                 />
               </label>
               <label className="block space-y-2 text-xs text-muted-foreground">
-                API format
+                Формат API
                 <Select
                   value={protocol}
                   onValueChange={(v) => {
-                    setProtocol(v as typeof protocol);
+                    const nextProtocol = v as typeof protocol;
+                    setProtocol(nextProtocol);
+                    if (
+                      provider === "deepseek" &&
+                      (baseUrl === "https://api.deepseek.com" ||
+                        baseUrl === "https://api.deepseek.com/anthropic" ||
+                        !baseUrl.trim())
+                    ) {
+                      setBaseUrl(
+                        nextProtocol === "messages"
+                          ? "https://api.deepseek.com/anthropic"
+                          : "https://api.deepseek.com",
+                      );
+                    }
                     if (v !== "messages" && auth === "api_key")
                       setAuth("bearer");
                   }}
@@ -550,7 +583,7 @@ export function AiProviderSetup({
           )}
           {!isPluginProvider && provider !== "openrouter" && provider !== "boundless" && (
             <label className="block space-y-2 text-xs text-muted-foreground">
-              Authentication
+              Автентифікація
               <Select
                 value={auth}
                 onValueChange={(v) => setAuth(v as typeof auth)}
@@ -562,17 +595,17 @@ export function AiProviderSetup({
                 <SelectContent className={ANALYTICS_MASK_CLASS}>
                   <SelectItem value="bearer">
                     {provider === "bedrock"
-                      ? "Bedrock API key"
-                      : "Bearer token"}
+                      ? "API-ключ Bedrock"
+                      : "Bearer-токен"}
                   </SelectItem>
                   {provider !== "bedrock" && (
                     <>
                       {protocol === "messages" && (
                         <SelectItem value="api_key">
-                          API key · x-api-key
+                          API-ключ · x-api-key
                         </SelectItem>
                       )}
-                      <SelectItem value="none">No authentication</SelectItem>
+                      <SelectItem value="none">Без автентифікації</SelectItem>
                     </>
                   )}
                 </SelectContent>
@@ -582,7 +615,7 @@ export function AiProviderSetup({
           {
             !isPluginProvider && auth !== "none" && (
               <label className="block space-y-2 text-xs text-muted-foreground">
-                API key
+                API-ключ
                 <Input
                   aria-label="API key"
                   type="password"
@@ -593,15 +626,14 @@ export function AiProviderSetup({
               </label>
             )
           }
-          {reconnect && !isPluginProvider && <details><summary className="cursor-pointer text-sm text-muted-foreground">Model settings</summary>{modelSettings}</details>}
+          {reconnect && !isPluginProvider && <details><summary className="cursor-pointer text-sm text-muted-foreground">Налаштування моделей</summary>{modelSettings}</details>}
           <p className="text-xs text-muted-foreground">
-            Test the connection with your chosen model in the agent’s execution
-            environment after connecting.
+            Після підключення протестуйте з’єднання з обраною моделлю в середовищі виконання агента.
           </p>
           {save.error && (
             <p role="alert" className="text-sm text-destructive">
               {save.error instanceof Error && save.error.name === "ZodError"
-                ? "Check the URL, API format, and authentication fields."
+                ? "Перевірте URL, формат API та поля автентифікації."
                 : describeError(save.error).body}
             </p>
           )}
@@ -613,7 +645,7 @@ export function AiProviderSetup({
               onClick={cancel}
               disabled={save.isPending}
             >
-              Back
+              Назад
             </Button>}
             <Button
               type="submit"
@@ -624,10 +656,10 @@ export function AiProviderSetup({
               }
             >
               {save.isPending
-                ? submitLabel ? "Saving…" : "Connecting…"
+                ? submitLabel ? "Збереження…" : "Підключення…"
                 : reconnect
-                  ? "Reconnect"
-                  : submitLabel ?? "Connect"}
+                  ? "Перепідключити"
+                  : submitLabel ?? "Підключити"}
             </Button>
           </div>
         </form>

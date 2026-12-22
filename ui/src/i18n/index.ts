@@ -5,7 +5,7 @@ import { DEFAULT_LOCALE, i18nextResources, supportedLocales } from "./locales";
 
 const i18nextOptions: InitOptions = {
   resources: i18nextResources,
-  lng: DEFAULT_LOCALE,
+  lng: import.meta.env.MODE === "test" ? DEFAULT_LOCALE : "uk",
   fallbackLng: DEFAULT_LOCALE,
   supportedLngs: supportedLocales,
   defaultNS: "translation",
