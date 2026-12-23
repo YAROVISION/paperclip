@@ -22,7 +22,7 @@ export function MyIssues() {
   const { setBreadcrumbs } = useBreadcrumbs();
 
   useEffect(() => {
-    setBreadcrumbs([{ label: "My Tasks" }]);
+    setBreadcrumbs([{ label: "Мої задачі" }]);
   }, [setBreadcrumbs]);
 
   const issuesQuery = useQuery({
@@ -41,8 +41,8 @@ export function MyIssues() {
       <EmptyState
         icon={ListTodo}
         message={streamlinedUiEnabled
-          ? "Select an organization to view your tasks."
-          : "Select a company to view your tasks."}
+          ? "Виберіть організацію, щоб переглянути свої задачі."
+          : "Виберіть компанію, щоб переглянути свої задачі."}
       />
     );
   }
@@ -57,7 +57,7 @@ export function MyIssues() {
       <QueryErrorState
         size="page"
         error={issuesView.error}
-        action="load your tasks"
+        action="завантажити ваші задачі"
         onRetry={issuesView.retry}
         retrying={issuesView.isFetching}
       />
@@ -72,7 +72,7 @@ export function MyIssues() {
   return (
     <div className="space-y-4">
       {myIssues.length === 0 && (
-        <EmptyState icon={ListTodo} message="No tasks assigned to you." />
+        <EmptyState icon={ListTodo} message="Немає задач, призначених вам." />
       )}
 
       {myIssues.length > 0 && (

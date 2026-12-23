@@ -184,7 +184,7 @@ export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, mat
   }, [agents]);
 
   useEffect(() => {
-    if (!embedded) setBreadcrumbs([{ label: "Org Chart" }]);
+    if (!embedded) setBreadcrumbs([{ label: "Оргструктура" }]);
   }, [embedded, setBreadcrumbs]);
 
   const [tasksVisible, setShowTasks] = useState(simulateTasks);
@@ -471,7 +471,7 @@ export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, mat
   useImperativeHandle(actionsRef, () => cameraActions, [cameraActions]);
   const controls = (
     <OrgChartControls {...cameraActions}>
-      {enableTaskLayer && <Button variant={showTasks ? "secondary" : "outline"} size="sm" aria-pressed={showTasks} onClick={() => setShowTasks(value => !value)}><Layers className="size-4" />Tasks</Button>}
+      {enableTaskLayer && <Button variant={showTasks ? "secondary" : "outline"} size="sm" aria-pressed={showTasks} onClick={() => setShowTasks(value => !value)}><Layers className="size-4" />Завдання</Button>}
     </OrgChartControls>
   );
   const taskWidth = Math.min(geometry.taskLabelWidth, Math.max(0, viewport.width - geometry.padding * 2));
@@ -493,7 +493,7 @@ export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, mat
   }, [tasks, taskStartX, taskWidth, taskGap, taskScroll, viewport.width, nodesById]);
 
   if (!selectedCompanyId) {
-    return <EmptyState icon={Network} message="Select an organization to view the org chart." />;
+    return <EmptyState icon={Network} message="Виберіть організацію, щоб переглянути оргструктуру." />;
   }
 
   // Keep a loaded chart on screen through a failed refetch; only a real
@@ -507,7 +507,7 @@ export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, mat
       <QueryErrorState
         size="page"
         error={orgTreeView.error}
-        action="load the org chart"
+        action="завантажити оргструктуру"
         onRetry={orgTreeView.retry}
         retrying={orgTreeView.isFetching}
       />
@@ -515,7 +515,7 @@ export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, mat
   }
 
   if (orgTree && orgTree.length === 0) {
-    return <EmptyState icon={Network} message="No organizational hierarchy defined." />;
+    return <EmptyState icon={Network} message="Організаційна ієрархія не визначена." />;
   }
 
   return (
@@ -531,7 +531,7 @@ export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, mat
           <Link to="/company/import">
             <Button variant="outline" size="sm">
               <Upload className="mr-1.5 h-3.5 w-3.5" />
-              Import organization
+              Імпортувати організацію
             </Button>
           </Link>
         ) : null}
@@ -539,7 +539,7 @@ export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, mat
           <Link to="/company/export">
             <Button variant="outline" size="sm">
               <Download className="mr-1.5 h-3.5 w-3.5" />
-              Export organization
+              Експортувати організацію
             </Button>
           </Link>
         ) : null}
@@ -604,7 +604,7 @@ export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, mat
               .replace(/^(?:Claude|Codex)\s+/i, "");
             const effort = agent ? readComposerRunSettings({ adapterConfig: agent.adapterConfig }, agent.adapterType).effort : null;
             const status = (agent?.status ?? node.status).replace(/_/g, " ");
-            const statusLabel = status === "active" ? "Idle" : status.charAt(0).toUpperCase() + status.slice(1);
+            const statusLabel = status === "active" ? "Очікує" : status.charAt(0).toUpperCase() + status.slice(1);
             const starPending = membershipMutation.isPending && membershipMutation.variables?.resourceId === node.id;
             const openAgent = () => navigate(agent ? agentUrl(agent) : `/agents/${node.id}`);
 
@@ -619,7 +619,7 @@ export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, mat
                 interactive
                 role="link"
                 tabIndex={0}
-                aria-label={`Open ${node.name} overview`}
+                aria-label={`Відкрити огляд ${node.name}`}
                 className="org-chart-agent-card absolute gap-0 select-none"
                 onKeyDown={(event) => { if (event.key === "Enter" && event.target === event.currentTarget) openAgent(); }}
                 style={{
@@ -705,11 +705,11 @@ export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, mat
           </svg>
           <div className="org-task-band absolute inset-x-0" style={{ top: toolbarHeight }}>
             <div className="org-task-legend text-xs text-muted-foreground" role="status">
-              {simulateTasks ? `${tasks.length} simulated running tasks · preview only`
-                : taskRunsView.kind === "error" ? <QueryErrorState size="inline" error={taskRunsView.error} action="load running tasks" onRetry={taskRunsView.retry} />
-                : taskTitlesView.kind === "error" && taskIds.length ? <QueryErrorState size="inline" error={taskTitlesView.error} action="load task titles" onRetry={taskTitlesView.retry} />
-                : taskRunsView.kind === "stale" ? "Task updates paused while reconnecting…"
-                : taskRunsQuery.isPending || taskRunsView.kind === "reconnecting" ? "Loading running tasks…" : tasks.length ? `${tasks.length} running ${tasks.length === 1 ? "task" : "tasks"}${(taskRunsQuery.data?.length ?? 0) >= 100 ? " · showing first 100 runs" : ""}` : "No running tasks"}
+              {simulateTasks ? `${tasks.length} імітованих активних завдань · лише перегляд`
+                : taskRunsView.kind === "error" ? <QueryErrorState size="inline" error={taskRunsView.error} action="завантажити активні завдання" onRetry={taskRunsView.retry} />
+                : taskTitlesView.kind === "error" && taskIds.length ? <QueryErrorState size="inline" error={taskTitlesView.error} action="завантажити назви завдань" onRetry={taskTitlesView.retry} />
+                : taskRunsView.kind === "stale" ? "Оновлення завдань призупинено під час повторного підключення…"
+                : taskRunsQuery.isPending || taskRunsView.kind === "reconnecting" ? "Завантаження активних завдань…" : tasks.length ? `${tasks.length} ${tasks.length === 1 ? "активне завдання" : tasks.length >= 2 && tasks.length <= 4 ? "активні завдання" : "активних завдань"}${(taskRunsQuery.data?.length ?? 0) >= 100 ? " · показано перші 100 запусків" : ""}` : "Немає активних завдань"}
             </div>
             <div className="org-task-strip" onScroll={event => setTaskScroll(event.currentTarget.scrollLeft)} onWheel={event => event.stopPropagation()} onMouseDown={event => event.stopPropagation()}
               onTouchStart={event => { event.stopPropagation(); taskTouchX.current = event.touches[0]?.clientX ?? null; }}
@@ -725,7 +725,7 @@ export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, mat
                 {tasks.map((task, index) => {
                   const labelProps = {
                     "data-org-task": true,
-                    title: `${simulateTasks ? "Simulated task" : task.identifier ?? "Task"} · ${task.title} · Working: ${task.agentIds.map(id => agentMap.get(id)?.name ?? "Agent").join(", ")}`,
+                    title: `${simulateTasks ? "Імітоване завдання" : task.identifier ?? "Завдання"} · ${task.title} · Працюють: ${task.agentIds.map(id => agentMap.get(id)?.name ?? "Агент").join(", ")}`,
                     className: "org-task-label absolute flex items-center gap-1.5 rounded px-2 text-xs text-muted-foreground no-underline hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
                     style: { left: taskStartX + index * (taskWidth + taskGap), width: taskWidth, height: geometry.taskHeight },
                     children: <><Paperclip className="size-3 shrink-0" /><span className={cn("truncate", ANALYTICS_WORK_CONTENT_CLASS)}>{task.title}</span></>,

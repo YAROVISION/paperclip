@@ -85,8 +85,8 @@ export function ApprovalDetail() {
 
   useEffect(() => {
     setBreadcrumbs([
-      { label: "Approvals", href: "/approvals" },
-      { label: approval?.id?.slice(0, 8) ?? approvalId ?? "Approval" },
+      { label: "Затвердження", href: "/approvals" },
+      { label: approval?.id?.slice(0, 8) ?? approvalId ?? "Затвердження" },
     ]);
   }, [setBreadcrumbs, approval, approvalId]);
 
@@ -111,7 +111,7 @@ export function ApprovalDetail() {
       refresh();
       navigate(`/approvals/${approvalId}?resolved=approved`, { replace: true });
     },
-    onError: (err) => setError(describeError(err, { action: "approve this request" }).body),
+    onError: (err) => setError(describeError(err, { action: "затвердити цей запит" }).body),
   });
 
   const rejectMutation = useMutation({
@@ -120,7 +120,7 @@ export function ApprovalDetail() {
       setError(null);
       refresh();
     },
-    onError: (err) => setError(describeError(err, { action: "reject this request" }).body),
+    onError: (err) => setError(describeError(err, { action: "відхилити цей запит" }).body),
   });
 
   const revisionMutation = useMutation({
@@ -129,7 +129,7 @@ export function ApprovalDetail() {
       setError(null);
       refresh();
     },
-    onError: (err) => setError(describeError(err, { action: "request a revision" }).body),
+    onError: (err) => setError(describeError(err, { action: "запросити доопрацювання" }).body),
   });
 
   const resubmitMutation = useMutation({
@@ -138,7 +138,7 @@ export function ApprovalDetail() {
       setError(null);
       refresh();
     },
-    onError: (err) => setError(describeError(err, { action: "resubmit this request" }).body),
+    onError: (err) => setError(describeError(err, { action: "повторно подати цей запит" }).body),
   });
 
   const addCommentMutation = useMutation({
@@ -148,7 +148,7 @@ export function ApprovalDetail() {
       setError(null);
       refresh();
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "Comment failed"),
+    onError: (err) => setError(err instanceof Error ? err.message : "Не вдалося додати коментар"),
   });
 
   const deleteAgentMutation = useMutation({
@@ -158,26 +158,26 @@ export function ApprovalDetail() {
       refresh();
       navigate("/approvals");
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "Delete failed"),
+    onError: (err) => setError(err instanceof Error ? err.message : "Не вдалося видалити"),
   });
 
-  if (!approvalId) return <p className="text-sm text-muted-foreground">Approval not found.</p>;
+  if (!approvalId) return <p className="text-sm text-muted-foreground">Затвердження не знайдено.</p>;
   if (!isQueryViewSettled(approvalView.kind)) return <PageSkeleton variant="detail" />;
   if (approvalView.kind === "error") {
     if (approvalView.errorKind === "not_found") {
-      return <p className="text-sm text-muted-foreground">Approval not found.</p>;
+      return <p className="text-sm text-muted-foreground">Затвердження не знайдено.</p>;
     }
     return (
       <QueryErrorState
         size="page"
         error={approvalView.error}
-        action="load this approval"
+        action="завантажити це затвердження"
         onRetry={approvalView.retry}
         retrying={approvalView.isFetching}
       />
     );
   }
-  if (!approval) return <p className="text-sm text-muted-foreground">Approval not found.</p>;
+  if (!approval) return <p className="text-sm text-muted-foreground">Затвердження не знайдено.</p>;
 
   const payload = approval.payload as Record<string, unknown>;
   const linkedAgentId = typeof payload.agentId === "string" ? payload.agentId : null;
@@ -191,17 +191,17 @@ export function ApprovalDetail() {
       ? {
           label:
             (linkedIssues?.length ?? 0) > 1
-              ? "Review linked tasks"
-              : "Review linked task",
+              ? "Переглянути пов'язані завдання"
+              : "Переглянути пов'язане завдання",
           to: `/issues/${primaryLinkedIssue.identifier ?? primaryLinkedIssue.id}`,
         }
       : linkedAgentId
         ? {
-            label: "Open hired agent",
+            label: "Відкрити найнятого агента",
             to: `/agents/${linkedAgentId}`,
           }
         : {
-            label: "Back to approvals",
+            label: "Назад до затверджень",
             to: "/approvals",
           };
 
@@ -216,9 +216,9 @@ export function ApprovalDetail() {
                 <Sparkles className={`h-3 w-3 ${uiStyle("text-green-500 dark:text-green-200", "text-success")} absolute -right-2 -top-1 animate-pulse`} />
               </div>
               <div>
-                <p className={uiStyle("text-sm text-green-800 dark:text-green-100 font-medium", "text-sm text-success font-medium")}>Approval confirmed</p>
+                <p className={uiStyle("text-sm text-green-800 dark:text-green-100 font-medium", "text-sm text-success font-medium")}>Затвердження підтверджено</p>
                 <p className={uiStyle("text-xs text-green-700 dark:text-green-200/90", "text-xs text-success")}>
-                  Requesting agent was notified to review this approval and linked tasks.
+                  Агента-ініціатора сповіщено про необхідність переглянути це затвердження та пов'язані завдання.
                 </p>
               </div>
             </div>
@@ -247,9 +247,9 @@ export function ApprovalDetail() {
         <div className="text-sm space-y-1">
           {approval.requestedByAgentId && (
             <div className="flex items-center gap-2">
-              <span className="text-muted-foreground text-xs">Requested by</span>
+              <span className="text-muted-foreground text-xs">Запитав</span>
               <AgentIdentity
-                agent={agents?.find((agent) => agent.id === approval.requestedByAgentId) ?? { id: approval.requestedByAgentId, name: "Agent" }}
+                agent={agents?.find((agent) => agent.id === approval.requestedByAgentId) ?? { id: approval.requestedByAgentId, name: "Агент" }}
                 size="sm"
               />
             </div>
@@ -261,7 +261,7 @@ export function ApprovalDetail() {
             onClick={() => setShowRawPayload((v) => !v)}
           >
             <ChevronRight className={`h-3 w-3 transition-transform ${showRawPayload ? "rotate-90" : ""}`} />
-            See full request
+            Показати повний запит
           </button>
           {showRawPayload && (
             <pre className={cn("text-xs bg-muted/40 rounded-md p-3 overflow-x-auto", ANALYTICS_MASK_CLASS)}>
@@ -269,13 +269,13 @@ export function ApprovalDetail() {
             </pre>
           )}
           {approval.decisionNote && (
-            <p className="text-xs text-muted-foreground">Decision note: {approval.decisionNote}</p>
+            <p className="text-xs text-muted-foreground">Примітка до рішення: {approval.decisionNote}</p>
           )}
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
         {linkedIssues && linkedIssues.length > 0 && (
           <div className="pt-2 border-t border-border/60">
-            <p className="text-xs text-muted-foreground mb-1.5">Linked Tasks</p>
+            <p className="text-xs text-muted-foreground mb-1.5">Пов'язані завдання</p>
             <div className="space-y-1.5">
               {linkedIssues.map((issue) => (
                 <Link
@@ -291,7 +291,7 @@ export function ApprovalDetail() {
               ))}
             </div>
             <p className="text-(length:--text-micro) text-muted-foreground mt-2">
-              Linked tasks remain open until the requesting agent follows up and closes them.
+              Пов'язані завдання залишаються відкритими, доки агент-ініціатор не опрацює та не закриє їх.
             </p>
           </div>
         )}
@@ -305,7 +305,7 @@ export function ApprovalDetail() {
                 onClick={() => approveMutation.mutate()}
                 disabled={approveMutation.isPending}
               >
-                Approve
+                Затвердити
               </Button>
               <Button
                 variant="destructive"
@@ -313,13 +313,13 @@ export function ApprovalDetail() {
                 onClick={() => rejectMutation.mutate()}
                 disabled={rejectMutation.isPending}
               >
-                Reject
+                Відхилити
               </Button>
             </>
           )}
           {isBudgetApproval && approval.status === "pending" && (
             <p className="text-sm text-muted-foreground">
-              Resolve this budget stop from the budget controls on <Link to="/costs" className="underline underline-offset-2">/costs</Link>.
+              Зніміть цю бюджетну зупинку в налаштуваннях бюджету на <Link to="/costs" className="underline underline-offset-2">/costs</Link>.
             </p>
           )}
           {approval.status === "pending" && (
@@ -329,7 +329,7 @@ export function ApprovalDetail() {
               onClick={() => revisionMutation.mutate()}
               disabled={revisionMutation.isPending}
             >
-              Request revision
+              Запросити доопрацювання
             </Button>
           )}
           {approval.status === "revision_requested" && (
@@ -339,7 +339,7 @@ export function ApprovalDetail() {
               onClick={() => resubmitMutation.mutate()}
               disabled={resubmitMutation.isPending}
             >
-              Mark resubmitted
+              Позначити як повторно подане
             </Button>
           )}
           {approval.status === "rejected" && approval.type === "hire_agent" && linkedAgentId && (
@@ -348,19 +348,19 @@ export function ApprovalDetail() {
               variant="outline"
               className="text-destructive border-destructive/40"
               onClick={() => {
-                if (!window.confirm("Delete this disapproved agent? This cannot be undone.")) return;
+                if (!window.confirm("Видалити цього відхиленого агента? Цю дію неможливо скасувати.")) return;
                 deleteAgentMutation.mutate(linkedAgentId);
               }}
               disabled={deleteAgentMutation.isPending}
             >
-              Delete disapproved agent
+              Видалити відхиленого агента
             </Button>
           )}
         </div>
       </div>
 
       <div className="border border-border rounded-lg p-4 space-y-3">
-        <h3 className="text-sm font-medium">Comments ({comments?.length ?? 0})</h3>
+        <h3 className="text-sm font-medium">Коментарі ({comments?.length ?? 0})</h3>
         <div className="space-y-2">
           {(comments ?? []).map((comment: ApprovalComment) => (
             <div key={comment.id} className="border border-border/60 rounded-md p-3">
@@ -368,12 +368,12 @@ export function ApprovalDetail() {
                 {comment.authorAgentId ? (
                   <Link to={`/agents/${comment.authorAgentId}`} className="hover:underline">
                     <AgentIdentity
-                      agent={agents?.find((agent) => agent.id === comment.authorAgentId) ?? { id: comment.authorAgentId, name: "Agent" }}
+                      agent={agents?.find((agent) => agent.id === comment.authorAgentId) ?? { id: comment.authorAgentId, name: "Агент" }}
                       size="sm"
                     />
                   </Link>
                 ) : (
-                  <Identity name={users.get(comment.authorUserId ?? "")?.label ?? "User"} avatarUrl={users.get(comment.authorUserId ?? "")?.image} size="sm" />
+                  <Identity name={users.get(comment.authorUserId ?? "")?.label ?? "Користувач"} avatarUrl={users.get(comment.authorUserId ?? "")?.image} size="sm" />
                 )}
                 <span className="text-xs text-muted-foreground">
                   {new Date(comment.createdAt).toLocaleString()}
@@ -386,7 +386,7 @@ export function ApprovalDetail() {
         <Textarea
           value={commentBody}
           onChange={(e) => setCommentBody(e.target.value)}
-          placeholder="Add a comment..."
+          placeholder="Додати коментар..."
           rows={3}
         />
         <div className="flex justify-end">
@@ -395,7 +395,7 @@ export function ApprovalDetail() {
             onClick={() => addCommentMutation.mutate()}
             disabled={!commentBody.trim() || addCommentMutation.isPending}
           >
-            {addCommentMutation.isPending ? "Posting…" : "Post comment"}
+            {addCommentMutation.isPending ? "Надсилання…" : "Надіслати коментар"}
           </Button>
         </div>
       </div>

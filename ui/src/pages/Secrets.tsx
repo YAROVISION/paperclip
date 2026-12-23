@@ -183,9 +183,21 @@ function secretLeafName(name: string): string {
 
 /** "12 secrets · 3 folders" — folder part omitted when there are no subfolders. */
 function formatSecretPathCounts(secretCount: number, folderCount: number): string {
-  const parts = [`${secretCount} ${secretCount === 1 ? "secret" : "secrets"}`];
+  const secretWord =
+    secretCount % 10 === 1 && secretCount % 100 !== 11
+      ? "секрет"
+      : secretCount % 10 >= 2 && secretCount % 10 <= 4 && (secretCount % 100 < 10 || secretCount % 100 >= 20)
+        ? "секрети"
+        : "секретів";
+  const folderWord =
+    folderCount % 10 === 1 && folderCount % 100 !== 11
+      ? "папка"
+      : folderCount % 10 >= 2 && folderCount % 10 <= 4 && (folderCount % 100 < 10 || folderCount % 100 >= 20)
+        ? "папки"
+        : "папок";
+  const parts = [`${secretCount} ${secretWord}`];
   if (folderCount > 0) {
-    parts.push(`${folderCount} ${folderCount === 1 ? "folder" : "folders"}`);
+    parts.push(`${folderCount} ${folderWord}`);
   }
   return parts.join(" · ");
 }
@@ -326,13 +338,13 @@ function formatRelative(value: Date | string | null | undefined): string {
   const diff = Date.now() - date.getTime();
   if (diff < 0) return date.toLocaleString();
   const seconds = Math.floor(diff / 1000);
-  if (seconds < 60) return `${seconds}s ago`;
+  if (seconds < 60) return `${seconds} с тому`;
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return `${minutes} хв тому`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 48) return `${hours}h ago`;
+  if (hours < 48) return `${hours} год тому`;
   const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
+  if (days < 30) return `${days} дн тому`;
   return date.toLocaleDateString();
 }
 
@@ -357,7 +369,7 @@ function providerLabel(providers: SecretProviderDescriptor[] | undefined, id: Se
 
 /** The provider as a person would name it: Paperclip's own storage is not "local encrypted". */
 function vaultKindLabel(providers: SecretProviderDescriptor[] | undefined, id: SecretProvider) {
-  return id === "local_encrypted" ? "Paperclip-encrypted" : providerLabel(providers, id);
+  return id === "local_encrypted" ? "Зашифровано Paperclip" : providerLabel(providers, id);
 }
 
 function normalizeSecretKeyForPreview(input: string) {
@@ -380,20 +392,33 @@ function normalizeUserSecretKeyForPreview(input: string) {
 
 
 function modeLabel(managedMode: SecretManagedMode) {
-  return managedMode === "paperclip_managed" ? "Paperclip-managed" : "Linked external";
+  return managedMode === "paperclip_managed" ? "Керується Paperclip" : "Зовнішнє посилання";
 }
 
 function modeDescription(managedMode: SecretManagedMode, canWriteExternalValue = false) {
   if (managedMode === "paperclip_managed") {
-    return "Paperclip owns create and rotation writes for this provider secret.";
+    return "Paperclip керує створенням і оновленням значення цього секрету у сховищі.";
   }
   return canWriteExternalValue
-    ? "Paperclip resolves this provider reference and can write new values to it via Update value."
-    : "Paperclip resolves this provider reference but does not rotate the provider value.";
+    ? "Paperclip зчитує це зовнішнє посилання та може записувати нові значення через «Замінити значення»."
+    : "Paperclip зчитує це зовнішнє посилання, але не змінює значення у сховищі.";
 }
 
 function statusLabel(status: SecretStatus) {
-  return status.charAt(0).toUpperCase() + status.slice(1);
+  switch (status) {
+    case "active":
+      return "Активний";
+    case "disabled":
+      return "Вимкнено";
+    case "archived":
+      return "Архівовано";
+    case "deleted":
+      return "Видалено";
+    default: {
+      const raw = String(status);
+      return raw.charAt(0).toUpperCase() + raw.slice(1);
+    }
+  }
 }
 
 function statusDotTone(status: SecretStatus) {
@@ -438,8 +463,8 @@ function providerIndicatorLabel(
   const custody = modeLabel(secret.managedMode);
   return [
     `${custody} · ${provider}`,
-    vault ? `Vault: ${vault}` : null,
-    secret.externalRef ? `Reference: ${secret.externalRef}` : null,
+    vault ? `Сховище: ${vault}` : null,
+    secret.externalRef ? `Посилання: ${secret.externalRef}` : null,
   ]
     .filter(Boolean)
     .join("\n");
@@ -506,12 +531,12 @@ export function getCreateProviderBlockReason(
   health: SecretProviderHealthResponse | null,
   providerConfig?: CompanySecretProviderConfig | null,
 ) {
-  if (!provider) return "Select a provider.";
+  if (!provider) return "Виберіть провайдера.";
   if (mode === "managed" && provider.supportsManagedValues === false) {
-    return `${provider.label} does not support Paperclip-managed secret values.`;
+    return `${provider.label} не підтримує значення секретів, якими керує Paperclip.`;
   }
   if (mode === "external" && provider.supportsExternalReferences === false) {
-    return `${provider.label} does not support linked external references.`;
+    return `${provider.label} не підтримує зовнішні посилання.`;
   }
   const selectedProviderConfigBlockReason = providerConfig?.provider === provider.id
     ? getProviderConfigBlockReason(providerConfig)
@@ -522,15 +547,15 @@ export function getCreateProviderBlockReason(
     if (selectedProviderConfigReady) return null;
     if (selectedProviderConfigBlockReason) return selectedProviderConfigBlockReason;
     const healthEntry = healthEntryForProvider(health, provider.id);
-    const deploymentMessage = `${provider.label} is not set up on this Paperclip server.`;
-    const nextStep = " Choose a vault that is ready, or ask your administrator to set it up.";
+    const deploymentMessage = `${provider.label} не налаштовано на цьому сервері Paperclip.`;
+    const nextStep = " Виберіть готове сховище або попросіть адміністратора налаштувати його.";
     return healthEntry?.message
       ? `${deploymentMessage}${nextStep} ${healthEntry.message}`
       : `${deploymentMessage}${nextStep}`;
   }
   const healthEntry = healthEntryForProvider(health, provider.id);
   if (healthEntry?.status === "error") {
-    return `${provider.label} health check failed: ${healthEntry.message}`;
+    return `Помилка перевірки стану ${provider.label}: ${healthEntry.message}`;
   }
   return null;
 }
@@ -544,10 +569,10 @@ export function getProviderConfigBlockReason(
   config: CompanySecretProviderConfig | null | undefined,
 ) {
   if (!config) return null;
-  if (config.status === "disabled") return "This vault is disabled.";
-  if (config.status === "coming_soon") return "Paperclip can't store or read secrets in this vault yet.";
+  if (config.status === "disabled") return "Це сховище вимкнено.";
+  if (config.status === "coming_soon") return "Paperclip ще не може зберігати або читати секрети в цьому сховищі.";
   if (config.healthStatus === "error") {
-    return config.healthMessage ?? "Paperclip couldn't reach this vault.";
+    return config.healthMessage ?? "Paperclip не вдалося підключитися до цього сховища.";
   }
   return null;
 }
@@ -640,7 +665,7 @@ export function buildCreateVaultOptions(input: {
         providerConfigId: "",
         label:
           provider.id === "local_encrypted"
-            ? `Paperclip${defaultLocalConfigId ? "" : " (default)"}`
+            ? `Paperclip${defaultLocalConfigId ? "" : " (за замовчуванням)"}`
             : provider.label,
         blockReason: builtInBlockReason,
       });
@@ -651,7 +676,7 @@ export function buildCreateVaultOptions(input: {
         value: createVaultOptionValue(provider.id, config.id),
         provider: provider.id,
         providerConfigId: config.id,
-        label: `${config.displayName} · ${vaultKindLabel(input.providers, provider.id)}${config.id === defaultLocalConfigId ? " (default)" : ""}`,
+        label: `${config.displayName} · ${vaultKindLabel(input.providers, provider.id)}${config.id === defaultLocalConfigId ? " (за замовчуванням)" : ""}`,
         blockReason:
           getProviderConfigBlockReason(config) ??
           getCreateProviderBlockReason(provider, input.mode, input.health, config),
@@ -672,8 +697,8 @@ export function parseEnvAssignment(text: string): { name: string; value: string 
 }
 
 function providerVaultLabel(configs: CompanySecretProviderConfig[], id: string | null | undefined) {
-  if (!id) return "Paperclip's default";
-  return configs.find((config) => config.id === id)?.displayName ?? "Unknown vault";
+  if (!id) return "Paperclip за замовчуванням";
+  return configs.find((config) => config.id === id)?.displayName ?? "Невідоме сховище";
 }
 
 function buildProviderVaultConfig(form: ProviderVaultForm): Record<string, unknown> {
@@ -820,7 +845,7 @@ export function Secrets() {
   const [newFolderError, setNewFolderError] = useState<string | null>(null);
 
   useEffect(() => {
-    setBreadcrumbs([{ label: "Secrets" }]);
+    setBreadcrumbs([{ label: "Секрети" }]);
   }, [setBreadcrumbs]);
 
   const secretsQuery = useQuery(companySecretsQueryOptions(selectedCompanyId));
@@ -965,7 +990,7 @@ export function Secrets() {
   );
   const createVaultValue = createVaultOptionValue(createForm.provider, createForm.providerConfigId);
   const createVaultLabel =
-    createVaultOptions.find((option) => option.value === createVaultValue)?.label.replace(" (default)", "") ??
+    createVaultOptions.find((option) => option.value === createVaultValue)?.label.replace(" (за замовчуванням)", "") ??
     vaultKindLabel(providers, createForm.provider);
   const createCanLink =
     createForm.provider !== "local_encrypted" &&
@@ -976,24 +1001,24 @@ export function Secrets() {
   // the company secret's name as an environment variable.
   const createEnvKey =
     secretValueProvider === "user" ? createForm.key.trim() : envKeyFromSecretName(secretLeafName(createForm.name));
-  const createNameError = !createLeafName.trim() ? "Give the secret a name." : null;
+  const createNameError = !createLeafName.trim() ? "Вкажіть назву секрету." : null;
   const createValueError =
     secretValueProvider !== "company"
       ? null
       : createMode === "managed"
         ? createForm.value
           ? null
-          : "Paste the value to store."
+          : "Вставте значення для збереження."
         : createForm.externalRef.trim()
           ? null
-          : "Paste the secret's ARN or path.";
+          : "Вставте ARN або шлях секрету.";
   const createKeyError =
     secretValueProvider === "user" && !editingDefinition && !createForm.key.trim()
-      ? "Add the environment variable name agents will read."
+      ? "Додайте назву змінної середовища, яку зчитуватимуть агенти."
       : null;
   const createAccessError =
     createAgentIds.size > 0 && !ENV_KEY_PATTERN.test(createEnvKey)
-      ? "Agents can only read names made of letters, digits and underscores that don't start with a digit. Rename the secret, or remove the agents and give access later."
+      ? "Агенти можуть зчитувати лише назви з літер, цифр і підкреслень, що не починаються з цифри. Перейменуйте секрет або приберіть агентів і надайте доступ пізніше."
       : null;
   const createBlocked = Boolean(
     createNameError ||
@@ -1036,10 +1061,10 @@ export function Secrets() {
     }));
   }
 
-  const vaultNameError = vaultForm.displayName.trim() ? null : "Give the vault a name your team will recognize.";
+  const vaultNameError = vaultForm.displayName.trim() ? null : "Вкажіть назву сховища, зрозумілу вашій команді.";
   const vaultRegionError =
     vaultForm.provider === "aws_secrets_manager" && !vaultForm.region.trim()
-      ? "Enter the AWS region, such as us-east-1."
+      ? "Вкажіть регіон AWS, наприклад us-east-1."
       : null;
 
   const unifiedRows = useMemo<UnifiedSecretRow[]>(
@@ -1319,12 +1344,12 @@ export function Secrets() {
     onSuccess: (result) => {
       // A new secret opens in its details panel, which is the confirmation.
       if (result.action === "updated") {
-        pushToast({ title: "Secret updated", body: result.item.name, tone: "success" });
+        pushToast({ title: "Секрет оновлено", body: result.item.name, tone: "success" });
       }
       if (result.accessFailures.length > 0) {
         pushToast({
-          title: "Some agents were not given access",
-          body: `${result.accessFailures.join(" ")} Add them from the secret's details.`,
+          title: "Деяким агентам не надано доступ",
+          body: `${result.accessFailures.join(" ")} Додайте їх у деталях секрету.`,
           tone: "error",
         });
       }
@@ -1363,7 +1388,7 @@ export function Secrets() {
 
   const rotateMutation = useMutation({
     mutationFn: () => {
-      if (!selectedSecret) throw new Error("Select a secret first");
+      if (!selectedSecret) throw new Error("Спочатку виберіть секрет");
       if (selectedSecret.managedMode === "external_reference" && rotateMode === "reference") {
         return secretsApi.rotate(selectedSecret.id, {
           externalRef: rotateExternalRef.trim() || selectedSecret.externalRef || undefined,
@@ -1376,7 +1401,7 @@ export function Secrets() {
       });
     },
     onSuccess: (updated) => {
-      pushToast({ title: "Value replaced", body: `${updated.name} is now on version ${updated.latestVersion}`, tone: "success" });
+      pushToast({ title: "Значення замінено", body: `${updated.name} тепер має версію ${updated.latestVersion}`, tone: "success" });
       setRotateOpen(false);
       setRotateValue("");
       setRotateExternalRef("");
@@ -1403,12 +1428,12 @@ export function Secrets() {
       }
     },
     onSuccess: (updated) => {
-      pushToast({ title: `Secret ${updated.status}`, body: updated.name, tone: "info" });
+      pushToast({ title: `Секрет: ${statusLabel(updated.status).toLowerCase()}`, body: updated.name, tone: "info" });
       invalidateAll([updated.id]);
     },
     onError: (error) => {
       pushToast({
-        title: "Status update failed",
+        title: "Не вдалося оновити статус",
         body: describeError(error).body,
         tone: "error",
       });
@@ -1419,12 +1444,12 @@ export function Secrets() {
     mutationFn: ({ definition, status }: { definition: UserSecretDefinition; status: SecretStatus }) =>
       secretsApi.updateUserSecretDefinition(selectedCompanyId!, definition.id, { status }),
     onSuccess: (updated) => {
-      pushToast({ title: `Secret ${updated.status}`, body: updated.name, tone: "info" });
+      pushToast({ title: `Секрет: ${statusLabel(updated.status).toLowerCase()}`, body: updated.name, tone: "info" });
       invalidateAll([updated.id]);
     },
     onError: (error) => {
       pushToast({
-        title: "Status update failed",
+        title: "Не вдалося оновити статус",
         body: describeError(error).body,
         tone: "error",
       });
@@ -1434,7 +1459,7 @@ export function Secrets() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => secretsApi.remove(id),
     onSuccess: (_response, id) => {
-      pushToast({ title: "Secret deleted", tone: "info" });
+      pushToast({ title: "Секрет видалено", tone: "info" });
       setDeleteConfirm(null);
       if (selectedSecretId === id) setDetailSelection(null);
       invalidateAll([id]);
@@ -1452,7 +1477,7 @@ export function Secrets() {
     },
     onError: (error) => {
       pushToast({
-        title: "Delete failed",
+        title: "Не вдалося видалити",
         body: describeError(error).body,
         tone: "error",
       });
@@ -1463,14 +1488,14 @@ export function Secrets() {
     mutationFn: (definition: UserSecretDefinition) =>
       secretsApi.removeUserSecretDefinition(selectedCompanyId!, definition.id),
     onSuccess: (_response, definition) => {
-      pushToast({ title: "Secret deleted", body: definition.name, tone: "info" });
+      pushToast({ title: "Секрет видалено", body: definition.name, tone: "info" });
       setDefinitionDeleteConfirm(null);
       if (selectedDefinitionId === definition.id) setDetailSelection(null);
       invalidateAll([definition.id]);
     },
     onError: (error) => {
       pushToast({
-        title: "Delete failed",
+        title: "Не вдалося видалити",
         body: describeError(error).body,
         tone: "error",
       });
@@ -1494,7 +1519,7 @@ export function Secrets() {
       } as CreateSecretProviderConfigInput);
     },
     onSuccess: (saved) => {
-      pushToast({ title: editingVault ? "Vault updated" : "Vault connected", body: saved.displayName, tone: "success" });
+      pushToast({ title: editingVault ? "Сховище оновлено" : "Сховище підключено", body: saved.displayName, tone: "success" });
       // A new connection is only useful if it works: check it straight away so
       // the list shows a real result instead of "Not checked yet".
       if (!editingVault && saved.status !== "coming_soon") {
@@ -1502,13 +1527,13 @@ export function Secrets() {
           .checkProviderConfigHealth(saved.id)
           .then((health) => {
             if (health.status === "error") {
-              pushToast({ title: `${saved.displayName} can't be reached`, body: health.message, tone: "error" });
+              pushToast({ title: `Не вдалося підключитися до ${saved.displayName}`, body: health.message, tone: "error" });
             }
           })
           .catch((error) => {
             pushToast({
-              title: `Couldn't check ${saved.displayName}`,
-              body: `${describeError(error).body} The vault is saved. Use Check connection in its menu to try again.`,
+              title: `Не вдалося перевірити ${saved.displayName}`,
+              body: `${describeError(error).body} Сховище збережено. Скористайтеся «Перевірити з'єднання» в його меню, щоб спробувати ще раз.`,
               tone: "error",
             });
           })
@@ -1546,12 +1571,12 @@ export function Secrets() {
   const disableVaultMutation = useMutation({
     mutationFn: (id: string) => secretsApi.disableProviderConfig(id),
     onSuccess: (updated) => {
-      pushToast({ title: "Vault disabled", body: updated.displayName, tone: "info" });
+      pushToast({ title: "Сховище вимкнено", body: updated.displayName, tone: "info" });
       invalidateAll();
     },
     onError: (error) => {
       pushToast({
-        title: "Disable failed",
+        title: "Не вдалося вимкнути",
         body: describeError(error).body,
         tone: "error",
       });
@@ -1567,19 +1592,19 @@ export function Secrets() {
       });
     },
     onSuccess: (updated) => {
-      pushToast({ title: "Vault enabled", body: updated.displayName, tone: "success" });
+      pushToast({ title: "Сховище увімкнено", body: updated.displayName, tone: "success" });
       invalidateAll();
     },
     onError: (error) => {
-      pushToast({ title: "Enable failed", body: describeError(error).body, tone: "error" });
+      pushToast({ title: "Не вдалося увімкнути", body: describeError(error).body, tone: "error" });
     },
   });
   const removeVaultMutation = useMutation({
     mutationFn: (id: string) => secretsApi.removeProviderConfig(id),
     onSuccess: (removed) => {
       pushToast({
-        title: "Vault removed",
-        body: `${removed.displayName} was removed from Paperclip only.`,
+        title: "Сховище видалено",
+        body: `${removed.displayName} видалено лише з Paperclip.`,
         tone: "info",
       });
       setRemoveVaultConfirm(null);
@@ -1587,7 +1612,7 @@ export function Secrets() {
     },
     onError: (error) => {
       pushToast({
-        title: "Remove failed",
+        title: "Не вдалося видалити",
         body: describeError(error).body,
         tone: "error",
       });
@@ -1597,12 +1622,12 @@ export function Secrets() {
   const defaultVaultMutation = useMutation({
     mutationFn: (id: string) => secretsApi.setDefaultProviderConfig(id),
     onSuccess: (updated) => {
-      pushToast({ title: "Default vault set", body: updated.displayName, tone: "success" });
+      pushToast({ title: "Сховище за замовчуванням встановлено", body: updated.displayName, tone: "success" });
       invalidateAll();
     },
     onError: (error) => {
       pushToast({
-        title: "Default update failed",
+        title: "Не вдалося оновити сховище за замовчуванням",
         body: describeError(error).body,
         tone: "error",
       });
@@ -1613,7 +1638,7 @@ export function Secrets() {
     mutationFn: (id: string) => secretsApi.checkProviderConfigHealth(id),
     onSuccess: (health) => {
       pushToast({
-        title: health.status === "error" ? "The vault can't be reached" : "The vault is working",
+        title: health.status === "error" ? "Сховище недоступне" : "Сховище працює",
         body: health.message,
         tone: health.status === "error" ? "error" : "info",
       });
@@ -1621,7 +1646,7 @@ export function Secrets() {
     },
     onError: (error) => {
       pushToast({
-        title: "Health check failed",
+        title: "Не вдалося перевірити стан",
         body: describeError(error).body,
         tone: "error",
       });
@@ -1732,8 +1757,8 @@ export function Secrets() {
 
   function rotateActionLabel(secret: CompanySecret) {
     return secret.managedMode === "external_reference" && !secretSupportsExternalValueWrite(secret)
-      ? "Change reference"
-      : "Replace value";
+      ? "Змінити посилання"
+      : "Замінити значення";
   }
 
   function openRotateSecret(secret: CompanySecret) {
@@ -1754,10 +1779,10 @@ export function Secrets() {
 
   function copyDetailLink() {
     void copyTextToClipboard(window.location.href)
-      .then(() => pushToast({ title: "Link copied", body: "Deep link to this secret", tone: "success" }))
+      .then(() => pushToast({ title: "Посилання скопійовано", body: "Пряме посилання на цей секрет", tone: "success" }))
       .catch((error) =>
         pushToast({
-          title: "Copy failed",
+          title: "Не вдалося скопійовати",
           body: describeError(error).body,
           tone: "error",
         }),
@@ -1766,10 +1791,10 @@ export function Secrets() {
 
   function copySecretKey(key: string) {
     void copyTextToClipboard(key)
-      .then(() => pushToast({ title: "Secret key copied", body: key, tone: "success" }))
+      .then(() => pushToast({ title: "Ключ секрету скопійовано", body: key, tone: "success" }))
       .catch((error) =>
         pushToast({
-          title: "Copy failed",
+          title: "Не вдалося скопійовати",
           body: describeError(error).body,
           tone: "error",
         }),
@@ -1784,7 +1809,7 @@ export function Secrets() {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Actions for ${name}`}
+            aria-label={`Дії для ${name}`}
             onClick={(event) => event.stopPropagation()}
           >
             <MoreHorizontal className="h-4 w-4" />
@@ -1797,7 +1822,7 @@ export function Secrets() {
               else openUserDefinition(row.definition);
             }}
           >
-            <KeyRound className="h-4 w-4" /> Details and agent access
+            <KeyRound className="h-4 w-4" /> Деталі та доступ агентів
           </DropdownMenuItem>
           {row.kind === "company" ? (
             <>
@@ -1816,7 +1841,7 @@ export function Secrets() {
                 }
               >
                 {row.secret.status === "active" ? <Ban className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-                {row.secret.status === "active" ? "Disable" : "Enable"}
+                {row.secret.status === "active" ? "Вимкнути" : "Увімкнути"}
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={statusMutation.isPending}
@@ -1832,11 +1857,11 @@ export function Secrets() {
                 ) : (
                   <Archive className="h-4 w-4" />
                 )}
-                {row.secret.status === "archived" ? "Restore" : "Archive"}
+                {row.secret.status === "archived" ? "Відновити" : "Архівувати"}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => setDeleteConfirm(row.secret)}>
-                <Trash2 className="h-4 w-4" /> Delete secret
+                <Trash2 className="h-4 w-4" /> Видалити секрет
               </DropdownMenuItem>
             </>
           ) : (
@@ -1854,11 +1879,11 @@ export function Secrets() {
               >
                 <KeyRound className="h-4 w-4" />
                 {myUserSecrets.find((entry) => entry.definition.id === row.definition.id)?.secret
-                  ? "Update my value"
-                  : "Set my value"}
+                  ? "Оновити моє значення"
+                  : "Вказати моє значення"}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => openEditDefinition(row.definition)}>
-                <Pencil className="h-4 w-4" /> Edit
+                <Pencil className="h-4 w-4" /> Редагувати
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -1875,7 +1900,7 @@ export function Secrets() {
                 ) : (
                   <CheckCircle2 className="h-4 w-4" />
                 )}
-                {row.definition.status === "active" ? "Disable" : "Enable"}
+                {row.definition.status === "active" ? "Вимкнути" : "Увімкнути"}
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={definitionStatusMutation.isPending}
@@ -1891,11 +1916,11 @@ export function Secrets() {
                 ) : (
                   <Archive className="h-4 w-4" />
                 )}
-                {row.definition.status === "archived" ? "Restore" : "Archive"}
+                {row.definition.status === "archived" ? "Відновити" : "Архівувати"}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => setDefinitionDeleteConfirm(row.definition)}>
-                <Trash2 className="h-4 w-4" /> Delete secret
+                <Trash2 className="h-4 w-4" /> Видалити секрет
               </DropdownMenuItem>
             </>
           )}
@@ -1969,7 +1994,7 @@ export function Secrets() {
   }
 
   function renderUpRow(variant: "table" | "card") {
-    const parentLabel = parentFolderPath ? parentFolderPath.split("/").pop()! : "All secrets";
+    const parentLabel = parentFolderPath ? parentFolderPath.split("/").pop()! : "Усі секрети";
     return (
       <Link
         to={folderLinkTo(parentFolderPath)}
@@ -1982,16 +2007,16 @@ export function Secrets() {
         )}
       >
         <CornerLeftUp className="h-4 w-4 shrink-0" />
-        <span className="truncate">Up to {parentLabel}</span>
+        <span className="truncate">Вгору до «{parentLabel}»</span>
       </Link>
     );
   }
 
   function renderSecretsBreadcrumb() {
-    const currentName = breadcrumbs.length > 0 ? breadcrumbs[breadcrumbs.length - 1].name : "All secrets";
-    const parentLabel = parentFolderPath ? parentFolderPath.split("/").pop()! : "All secrets";
+    const currentName = breadcrumbs.length > 0 ? breadcrumbs[breadcrumbs.length - 1].name : "Усі секрети";
+    const parentLabel = parentFolderPath ? parentFolderPath.split("/").pop()! : "Усі секрети";
     const fullTrail: { name: string; path: string }[] = [
-      { name: "All secrets", path: "" },
+      { name: "Усі секрети", path: "" },
       ...breadcrumbs,
     ];
     // Middle-truncate deep paths: root · … · last two.
@@ -2034,12 +2059,12 @@ export function Secrets() {
             <>
               <Link
                 to={folderLinkTo(parentFolderPath)}
-                aria-label="Up one folder"
+                aria-label="На один рівень вище"
                 className="shrink-0 text-muted-foreground hover:text-foreground"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Link>
-              {parentLabel !== "All secrets" ? (
+              {parentLabel !== "Усі секрети" ? (
                 <span className="shrink-0 text-muted-foreground">{parentLabel} /</span>
               ) : null}
               <span aria-current="page" className="truncate font-medium text-foreground">
@@ -2048,7 +2073,7 @@ export function Secrets() {
             </>
           ) : (
             <span aria-current="page" className="truncate font-medium text-foreground">
-              All secrets
+              Усі секрети
             </span>
           )}
         </div>
@@ -2080,7 +2105,7 @@ export function Secrets() {
     const provider = vaultKindLabel(providers, secret.provider);
     return {
       linked,
-      text: `${linked ? "Linked from" : "Stored in"} ${config ? `${config.displayName} · ${provider}` : provider}`,
+      text: `${linked ? "Пов'язано з" : "Зберігається в"} ${config ? `${config.displayName} · ${provider}` : provider}`,
       unavailable: Boolean(getProviderConfigBlockReason(config)),
     };
   }
@@ -2112,7 +2137,7 @@ export function Secrets() {
             {vaultLine.unavailable ? (
               <span className="inline-flex shrink-0 items-center gap-1 text-destructive">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
-                Vault unavailable
+                Сховище недоступне
               </span>
             ) : null}
           </div>
@@ -2146,11 +2171,11 @@ export function Secrets() {
     const updatedTooltip =
       row.kind === "company"
         ? [
-            `Updated: ${formatRelative(row.secret.updatedAt)}`,
-            `Value replaced: ${formatRelative(row.secret.lastRotatedAt)}`,
-            `Last used: ${formatRelative(row.secret.lastResolvedAt)}`,
+            `Оновлено: ${formatRelative(row.secret.updatedAt)}`,
+            `Значення замінено: ${formatRelative(row.secret.lastRotatedAt)}`,
+            `Востаннє використано: ${formatRelative(row.secret.lastResolvedAt)}`,
           ].join("\n")
-        : `Updated: ${formatRelative(row.definition.updatedAt)}`;
+        : `Оновлено: ${formatRelative(row.definition.updatedAt)}`;
     return (
       <div
         key={row.id}
@@ -2194,7 +2219,7 @@ export function Secrets() {
   }
   const filterChips = [
     providedByFilter !== "all"
-      ? { label: providedByFilter === "user" ? "Each user" : "Organization", clear: () => setProvidedByFilter("all") }
+      ? { label: providedByFilter === "user" ? "Кожен користувач" : "Організація", clear: () => setProvidedByFilter("all") }
       : null,
     providerFilter !== "all"
       ? {
@@ -2203,14 +2228,14 @@ export function Secrets() {
         }
       : null,
     statusFilter !== "current"
-      ? { label: statusFilter === "archived" ? "Archived" : "Disabled", clear: () => setStatusFilter("current") }
+      ? { label: statusFilter === "archived" ? "Архівовані" : "Вимкнені", clear: () => setStatusFilter("current") }
       : null,
   ].filter((chip): chip is { label: string; clear: () => void } => chip !== null);
   const noTeamRows = folderRows.length === 0 && secretRows.length === 0;
 
   if (!selectedCompanyId) {
     return (
-      <div className="p-6 text-sm text-muted-foreground">Select an organization to manage secrets.</div>
+      <div className="p-6 text-sm text-muted-foreground">Виберіть організацію для керування секретами.</div>
     );
   }
 
@@ -2221,12 +2246,12 @@ export function Secrets() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <KeyRound className="h-5 w-5 text-muted-foreground" />
-            <h1 className="text-lg font-semibold">Secrets</h1>
+            <h1 className="text-lg font-semibold">Секрети</h1>
           </div>
           <div className="flex items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label="More secret actions">
+                <Button variant="ghost" size="icon-sm" aria-label="Більше дій із секретами">
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -2239,20 +2264,20 @@ export function Secrets() {
                     setNewFolderError(null);
                   }}
                 >
-                  <FolderPlus className="h-4 w-4" /> New folder
+                  <FolderPlus className="h-4 w-4" /> Нова папка
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => openImportFromVault()} data-testid="import-from-vault-button">
-                  <Cloud className="h-4 w-4" /> Import from a vault
+                  <Cloud className="h-4 w-4" /> Імпортувати зі сховища
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             <Button data-toolbar-primary onClick={openCreateSecret} size="sm">
-              <Plus className="mr-1 h-3.5 w-3.5" /> New secret
+              <Plus className="mr-1 h-3.5 w-3.5" /> Новий секрет
             </Button>
           </div>
         </div>
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
-          API keys and tokens your agents use while they work.
+          Ключі API та токени, які ваші агенти використовують під час роботи.
           <HowSecretsWork />
         </p>
       </div>
@@ -2264,9 +2289,9 @@ export function Secrets() {
       >
         <PageTabBar
           items={[
-            { value: "secrets", label: "Secrets" },
-            { value: "my-secrets", label: "My secrets" },
-            ...(hideVaultsTab ? [] : [{ value: "vaults", label: "Vaults" }]),
+            { value: "secrets", label: "Секрети" },
+            { value: "my-secrets", label: "Мої секрети" },
+            ...(hideVaultsTab ? [] : [{ value: "vaults", label: "Сховища" }]),
             ...(hideProposalsTab
               ? []
               : [
@@ -2274,7 +2299,7 @@ export function Secrets() {
                     value: "proposals",
                     label: (
                       <span className="inline-flex items-center gap-1.5">
-                        Proposals
+                        Пропозиції
                         {pendingProposalCount > 0 ? (
                           <Badge
                             variant="outline"
@@ -2294,18 +2319,18 @@ export function Secrets() {
         />
 
         <TabsContent value="secrets" className="flex flex-col gap-3">
-          <div data-canonical-toolbar="secrets" role="toolbar" aria-label="Secrets controls" className="flex flex-wrap items-center gap-2">
+          <div data-canonical-toolbar="secrets" role="toolbar" aria-label="Керування секретами" className="flex flex-wrap items-center gap-2">
             {uiRefresh ? (
-              <ToolbarSearch query={search} onQueryChange={setSearch} label="Search secrets" placeholder="Search all secrets" pageSearchTarget />
+              <ToolbarSearch query={search} onQueryChange={setSearch} label="Пошук секретів" placeholder="Пошук серед усіх секретів" pageSearchTarget />
             ) : (
               <div className="relative w-full sm:w-64 md:w-80">
                 <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search all secrets"
+                  placeholder="Пошук серед усіх секретів"
                   className="pl-7 text-xs sm:text-sm"
-                  aria-label="Search secrets"
+                  aria-label="Пошук секретів"
                   data-page-search-target="true"
                 />
               </div>
@@ -2325,7 +2350,7 @@ export function Secrets() {
                 <button
                   type="button"
                   className="rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
-                  aria-label={`Remove filter ${chip.label}`}
+                  aria-label={`Прибрати фільтр ${chip.label}`}
                   onClick={chip.clear}
                 >
                   <X className="h-3.5 w-3.5" />
@@ -2334,7 +2359,7 @@ export function Secrets() {
             ))}
           </div>
           {newFolderOpen && showFolderView ? (
-            <div className="flex flex-wrap items-start gap-2" role="group" aria-label="Create folder">
+            <div className="flex flex-wrap items-start gap-2" role="group" aria-label="Створити папку">
               <div className="min-w-48 flex-1 sm:max-w-80">
                 <Input
                   value={newFolderName}
@@ -2346,8 +2371,8 @@ export function Secrets() {
                     if (event.key === "Enter") stageNewFolder();
                     if (event.key === "Escape") closeNewFolder();
                   }}
-                  placeholder="Folder name"
-                  aria-label="Folder name"
+                  placeholder="Назва папки"
+                  aria-label="Назва папки"
                   aria-invalid={Boolean(newFolderError)}
                   autoFocus
                 />
@@ -2358,10 +2383,10 @@ export function Secrets() {
                 ) : null}
               </div>
               <Button type="button" size="sm" onClick={stageNewFolder}>
-                Create folder
+                Створити папку
               </Button>
               <Button type="button" variant="ghost" size="sm" onClick={closeNewFolder}>
-                Cancel
+                Скасувати
               </Button>
             </div>
           ) : null}
@@ -2370,7 +2395,7 @@ export function Secrets() {
               <div className="py-4">
                 <QueryErrorState
                   error={secretsView.kind === "error" ? secretsQuery.error : userDefinitionsQuery.error}
-                  action="load secrets"
+                  action="завантажити секрети"
                   onRetry={() => {
                     secretsView.retry();
                     userDefinitionsView.retry();
@@ -2383,9 +2408,9 @@ export function Secrets() {
               !(showFolderView && folderPath) ? (
               <EmptyState placement="upper"
                 icon={KeyRound}
-                title="No secrets yet"
-                message={"Add an API key or token once,\nthen choose which agents can use it."}
-                action="New secret"
+                title="Ще немає секретів"
+                message={"Додайте ключ API або токен один раз,\nа потім виберіть, які агенти можуть його використовувати."}
+                action="Новий секрет"
                 onAction={openCreateSecret}
               />
             ) : (
@@ -2399,7 +2424,15 @@ export function Secrets() {
                   </div>
                 ) : searching ? (
                   <div className="mb-3 text-xs text-muted-foreground">
-                    {filteredRows.length} {filteredRows.length === 1 ? "match" : "matches"} across all folders
+                    {filteredRows.length}{" "}
+                    {filteredRows.length % 10 === 1 && filteredRows.length % 100 !== 11
+                      ? "збіг"
+                      : filteredRows.length % 10 >= 2 &&
+                          filteredRows.length % 10 <= 4 &&
+                          (filteredRows.length % 100 < 10 || filteredRows.length % 100 >= 20)
+                        ? "збіги"
+                        : "збігів"}{" "}
+                    у всіх папках
                   </div>
                 ) : null}
                 {noTeamRows ? (
@@ -2412,27 +2445,27 @@ export function Secrets() {
                   ) : showFolderView && folderPath && activeSecretFilterCount === 0 ? (
                     <EmptyState placement="upper"
                       icon={FolderOpen}
-                      message="No secrets in this folder yet."
-                      action="New secret here"
+                      message="У цій папці ще немає секретів."
+                      action="Новий секрет тут"
                       onAction={openCreateSecret}
                     />
                   ) : showManagedSection ? (
                     <p className="px-3 py-4 text-sm text-muted-foreground">
                       {searching || activeSecretFilterCount > 0
-                        ? "None of the secrets your team added match."
-                        : "Your team hasn't added a secret yet."}
+                        ? "Жоден із секретів, доданих вашою командою, не відповідає фільтрам."
+                        : "Ваша команда ще не додала жодного секрету."}
                     </p>
                   ) : (
                     <EmptyState placement="upper"
                       icon={Search}
-                      message={searching ? "No secrets match your search." : "No secrets match your filters."}
+                      message={searching ? "Жоден секрет не відповідає вашому пошуку." : "Жоден секрет не відповідає вашим фільтрам."}
                     />
                   )
                 ) : (
                   <>
                     <div
                       role="table"
-                      aria-label="Secrets"
+                      aria-label="Секрети"
                       className="hidden min-w-0 @min-[40rem]:block"
                       data-testid="secrets-table-view"
                     >
@@ -2440,11 +2473,11 @@ export function Secrets() {
                         role="row"
                         className="grid grid-cols-(--gtc-54) items-center gap-3 border-b border-border px-3 py-2 text-xs font-medium text-muted-foreground"
                       >
-                        <div role="columnheader">Name</div>
-                        <div role="columnheader">Provided by</div>
-                        <div role="columnheader">Used by</div>
-                        <div role="columnheader">Updated</div>
-                        <div role="columnheader" className="sr-only">Actions</div>
+                        <div role="columnheader">Назва</div>
+                        <div role="columnheader">Надає</div>
+                        <div role="columnheader">Використовують</div>
+                        <div role="columnheader">Оновлено</div>
+                        <div role="columnheader" className="sr-only">Дії</div>
                       </div>
                       <div role="rowgroup">
                         {showUpRow ? renderUpRow("table") : null}
@@ -2460,7 +2493,7 @@ export function Secrets() {
                   </>
                 )}
                 {showManagedSection && !secretsListLoading ? (
-                  <section aria-label="Managed by Paperclip" className="mt-6" data-testid="managed-secrets">
+                  <section aria-label="Керується Paperclip" className="mt-6" data-testid="managed-secrets">
                     <button
                       type="button"
                       className="flex w-full items-center gap-2 border-b border-border px-3 py-2.5 text-left hover:bg-accent/40"
@@ -2474,10 +2507,10 @@ export function Secrets() {
                         )}
                         aria-hidden
                       />
-                      <span className="shrink-0 text-sm font-medium">Managed by Paperclip</span>
+                      <span className="shrink-0 text-sm font-medium">Керується Paperclip</span>
                       <span className="count-badge shrink-0 text-sm tabular-nums text-muted-foreground">{managedCount}</span>
                       <span className="hidden min-w-0 truncate text-sm text-muted-foreground @min-[40rem]:inline">
-                        · Saved by your connections and sign-ins, and kept up to date for you
+                        · Збережено вашими підключеннями та входами й оновлюється автоматично
                       </span>
                     </button>
                     {managedExpanded
@@ -2578,17 +2611,17 @@ export function Secrets() {
                   ) : null}
                 </SheetTitle>
                 <SheetDescription className="sr-only">
-                  {providerLabel(providers, selectedSecret.provider)} secret {selectedSecret.key}
+                  {providerLabel(providers, selectedSecret.provider)} секрет {selectedSecret.key}
                 </SheetDescription>
                 <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="shrink-0">Key</span>
+                  <span className="shrink-0">Ключ</span>
                   <code className="min-w-0 truncate font-mono text-foreground">{selectedSecret.key}</code>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-xs"
                     className="shrink-0"
-                    aria-label="Copy key"
+                    aria-label="Копіювати ключ"
                     onClick={() => copySecretKey(selectedSecret.key)}
                   >
                     <Copy />
@@ -2601,13 +2634,13 @@ export function Secrets() {
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${selectedSecret.name}`}>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Більше дій для ${selectedSecret.name}`}>
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-52">
                       <DropdownMenuItem onSelect={copyDetailLink}>
-                        <Link2 className="h-4 w-4" /> Copy link
+                        <Link2 className="h-4 w-4" /> Копіювати посилання
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
@@ -2624,7 +2657,7 @@ export function Secrets() {
                         ) : (
                           <CheckCircle2 className="h-4 w-4" />
                         )}
-                        {selectedSecret.status === "active" ? "Disable" : "Enable"}
+                        {selectedSecret.status === "active" ? "Вимкнути" : "Увімкнути"}
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         disabled={statusMutation.isPending}
@@ -2640,11 +2673,11 @@ export function Secrets() {
                         ) : (
                           <Archive className="h-4 w-4" />
                         )}
-                        {selectedSecret.status === "archived" ? "Restore" : "Archive"}
+                        {selectedSecret.status === "archived" ? "Відновити" : "Архівувати"}
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem variant="destructive" onSelect={() => setDeleteConfirm(selectedSecret)}>
-                        <Trash2 className="h-4 w-4" /> Delete secret
+                        <Trash2 className="h-4 w-4" /> Видалити секрет
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -2654,8 +2687,8 @@ export function Secrets() {
                 {selectedSecret.status !== "active" ? (
                   <p className="text-sm text-muted-foreground">
                     {selectedSecret.status === "disabled"
-                      ? "Disabled secrets are not given to agents. A run that needs it will say so."
-                      : "Archived secrets are not given to agents and stay out of the list."}
+                      ? "Вимкнені секрети не передаються агентам. Запуск, якому він потрібен, повідомить про це."
+                      : "Архівовані секрети не передаються агентам і не відображаються у списку."}
                   </p>
                 ) : null}
                 <AgentAccessSection
@@ -2663,11 +2696,11 @@ export function Secrets() {
                   reference={selectedSecretAccessReference!}
                 />
                 {otherSecretUses.length > 0 ? (
-                  <DetailSection title="Also set in">
+                  <DetailSection title="Також задано в">
                     <SecretUsageTab loading={false} bindings={otherSecretUses} />
                   </DetailSection>
                 ) : null}
-                <DetailSection title="Details">
+                <DetailSection title="Деталі">
                   <SecretDetailsTab
                     secret={selectedSecret}
                     providers={providers}
@@ -2682,7 +2715,7 @@ export function Secrets() {
                     }
                   />
                 </DetailSection>
-                <DetailSection title="Activity">
+                <DetailSection title="Активність">
                   <SecretEventsTab
                     loading={eventsQuery.isPending}
                     events={eventsQuery.data ?? []}
@@ -2704,17 +2737,17 @@ export function Secrets() {
                   ) : null}
                 </SheetTitle>
                 <SheetDescription className="sr-only">
-                  Secret each user provides, {selectedDefinition.key}
+                  Секрет, який надає кожен користувач, {selectedDefinition.key}
                 </SheetDescription>
                 <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="shrink-0">Key</span>
+                  <span className="shrink-0">Ключ</span>
                   <code className="min-w-0 truncate font-mono text-foreground">{selectedDefinition.key}</code>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-xs"
                     className="shrink-0"
-                    aria-label="Copy key"
+                    aria-label="Копіювати ключ"
                     onClick={() => copySecretKey(selectedDefinition.key)}
                   >
                     <Copy />
@@ -2732,20 +2765,20 @@ export function Secrets() {
                     disabled={selectedDefinition.status !== "active"}
                   >
                     <KeyRound className="mr-1 h-3.5 w-3.5" />
-                    {selectedDefinitionMyEntry?.secret ? "Update my value" : "Set my value"}
+                    {selectedDefinitionMyEntry?.secret ? "Оновити моє значення" : "Вказати моє значення"}
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${selectedDefinition.name}`}>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Більше дій для ${selectedDefinition.name}`}>
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-52">
                       <DropdownMenuItem onSelect={() => openEditDefinition(selectedDefinition)}>
-                        <Pencil className="h-4 w-4" /> Edit
+                        <Pencil className="h-4 w-4" /> Редагувати
                       </DropdownMenuItem>
                       <DropdownMenuItem onSelect={copyDetailLink}>
-                        <Link2 className="h-4 w-4" /> Copy link
+                        <Link2 className="h-4 w-4" /> Копіювати посилання
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
@@ -2762,7 +2795,7 @@ export function Secrets() {
                         ) : (
                           <CheckCircle2 className="h-4 w-4" />
                         )}
-                        {selectedDefinition.status === "active" ? "Disable" : "Enable"}
+                        {selectedDefinition.status === "active" ? "Вимкнути" : "Увімкнути"}
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         disabled={definitionStatusMutation.isPending}
@@ -2778,11 +2811,11 @@ export function Secrets() {
                         ) : (
                           <Archive className="h-4 w-4" />
                         )}
-                        {selectedDefinition.status === "archived" ? "Restore" : "Archive"}
+                        {selectedDefinition.status === "archived" ? "Відновити" : "Архівувати"}
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem variant="destructive" onSelect={() => setDefinitionDeleteConfirm(selectedDefinition)}>
-                        <Trash2 className="h-4 w-4" /> Delete secret
+                        <Trash2 className="h-4 w-4" /> Видалити секрет
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -2792,22 +2825,22 @@ export function Secrets() {
                 {selectedDefinition.status !== "active" ? (
                   <p className="text-sm text-muted-foreground">
                     {selectedDefinition.status === "disabled"
-                      ? "Disabled secrets are not given to agents, and members are not asked for a value."
-                      : "Archived secrets are not given to agents and stay out of the list."}
+                      ? "Вимкнені секрети не передаються агентам, і в учасників не запитується значення."
+                      : "Архівовані секрети не передаються агентам і не відображаються у списку."}
                   </p>
                 ) : null}
                 <AgentAccessSection
                   companyId={selectedCompanyId}
                   reference={selectedDefinitionAccessReference!}
                 />
-                <DetailSection title="Members">
+                <DetailSection title="Учасники">
                   <UserSecretCoverageTab
                     companyId={selectedCompanyId}
                     definitionId={selectedDefinition.id}
                     coverage={selectedDefinition.coverage}
                   />
                 </DetailSection>
-                <DetailSection title="Details">
+                <DetailSection title="Деталі">
                   <UserSecretDetailsTab definition={selectedDefinition} />
                 </DetailSection>
               </div>
@@ -2852,9 +2885,9 @@ export function Secrets() {
       >
         <DialogContent className="max-h-(--sz-calc-18) overflow-y-auto p-4 sm:max-w-lg sm:p-6">
           <DialogHeader>
-            <DialogTitle>{editingDefinition ? `Edit ${editingDefinition.name}` : "New secret"}</DialogTitle>
+            <DialogTitle>{editingDefinition ? `Редагувати ${editingDefinition.name}` : "Новий секрет"}</DialogTitle>
             <DialogDescription className="sr-only">
-              {editingDefinition ? "Change this secret's name, description and instructions." : "Add a secret your agents can use."}
+              {editingDefinition ? "Змініть назву, опис та інструкції цього секрету." : "Додайте секрет, який зможуть використовувати ваші агенти."}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -2866,7 +2899,7 @@ export function Secrets() {
             }}
           >
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium" htmlFor="new-secret-name">Name</label>
+              <label className="text-sm font-medium" htmlFor="new-secret-name">Назва</label>
               <div className="flex items-center gap-2">
                 {createNamePrefix && !editingDefinition ? (
                   <span
@@ -2878,7 +2911,7 @@ export function Secrets() {
                     <button
                       type="button"
                       className="shrink-0 rounded-sm hover:text-foreground"
-                      aria-label="Remove folder prefix"
+                      aria-label="Прибрати префікс папки"
                       onClick={() => setCreateNamePrefix(null)}
                     >
                       <X className="h-3.5 w-3.5" />
@@ -2890,7 +2923,7 @@ export function Secrets() {
                   value={createLeafName}
                   onChange={(event) => setCreateName(`${createNamePrefix && !editingDefinition ? createNamePrefix : ""}${event.target.value}`)}
                   onPaste={splitPastedAssignment}
-                  placeholder={secretValueProvider === "user" ? "Personal GitHub token" : "GITHUB_TOKEN"}
+                  placeholder={secretValueProvider === "user" ? "Особистий токен GitHub" : "GITHUB_TOKEN"}
                   autoComplete="off"
                   spellCheck={false}
                   aria-invalid={createAttempted && Boolean(createNameError)}
@@ -2907,21 +2940,21 @@ export function Secrets() {
                   createNameError
                 ) : createEnvKey && createEnvKey !== createLeafName.trim() ? (
                   <>
-                    Agents read it as <code className="font-mono text-foreground">{createEnvKey}</code>.
+                    Агенти зчитують його як <code className="font-mono text-foreground">{createEnvKey}</code>.
                   </>
                 ) : editingDefinition || secretValueProvider !== "company" || createMode !== "managed" ? (
-                  "Use a slash to put it in a folder, like staging/API_KEY."
+                  "Використовуйте скісну риску, щоб помістити в папку, напр. staging/API_KEY."
                 ) : (
-                  "Tip: paste NAME=value and both fields fill in."
+                  "Підказка: вставте NAME=value, і обидва поля заповняться автоматично."
                 )}
               </p>
             </div>
 
             {!editingDefinition ? (
               <div className="flex flex-col gap-1.5">
-                <p className="text-sm font-medium">Who provides the value</p>
+                <p className="text-sm font-medium">Хто надає значення</p>
                 <RadioCardGroup
-                  ariaLabel="Who provides the value"
+                  ariaLabel="Хто надає значення"
                   className="grid-cols-1 sm:grid-cols-2"
                   disabled={createMutation.isPending}
                   value={secretValueProvider}
@@ -2940,14 +2973,14 @@ export function Secrets() {
                   options={[
                     {
                       value: "company",
-                      title: "Organization",
-                      description: "One value, shared by every agent you choose.",
+                      title: "Організація",
+                      description: "Одне значення, спільне для всіх вибраних вами агентів.",
                       icon: <Building2 className="h-4 w-4" />,
                     },
                     {
                       value: "user",
-                      title: "Each user",
-                      description: "Every member adds their own under My secrets.",
+                      title: "Кожен користувач",
+                      description: "Кожен учасник додає власне значення в розділі «Мої секрети».",
                       icon: <Users className="h-4 w-4" />,
                     },
                   ]}
@@ -2957,7 +2990,7 @@ export function Secrets() {
 
             {secretValueProvider === "company" && createMode === "managed" ? (
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium" htmlFor="new-secret-value">Value</label>
+                <label className="text-sm font-medium" htmlFor="new-secret-value">Значення</label>
                 <div className="relative">
                   <Textarea
                     id="new-secret-value"
@@ -2980,7 +3013,7 @@ export function Secrets() {
                     variant="ghost"
                     size="icon-xs"
                     className="absolute right-2 top-2"
-                    aria-label={createValueVisible ? "Hide value" : "Show value"}
+                    aria-label={createValueVisible ? "Приховати значення" : "Показати значення"}
                     aria-pressed={createValueVisible}
                     onClick={() => setCreateValueVisible((current) => !current)}
                   >
@@ -2995,12 +3028,12 @@ export function Secrets() {
                   {createAttempted && createValueError
                     ? createValueError
                     : createVaultOptions.length > 1
-                      ? "After saving it can be replaced, never viewed."
-                      : "Encrypted and stored in Paperclip. After saving it can be replaced, never viewed."}
+                      ? "Після збереження його можна замінити, але не переглянути."
+                      : "Зашифровано та збережено в Paperclip. Після збереження можна замінити, але не переглянути."}
                 </p>
                 {awsManagedPathPreview ? (
                   <p className="text-xs text-muted-foreground">
-                    It will be created in AWS at <code className="break-all font-mono">{awsManagedPathPreview}</code>.
+                    Буде створено в AWS за шляхом <code className="break-all font-mono">{awsManagedPathPreview}</code>.
                   </p>
                 ) : null}
                 {createCanLink ? (
@@ -3009,7 +3042,7 @@ export function Secrets() {
                     className="self-start text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
                     onClick={() => setCreateMode("external")}
                   >
-                    Use a secret that already exists in {createVaultLabel} instead
+                    Натомість використати секрет, який уже існує в {createVaultLabel}
                   </button>
                 ) : null}
               </div>
@@ -3018,7 +3051,7 @@ export function Secrets() {
             {secretValueProvider === "company" && createMode === "external" ? (
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium" htmlFor="new-secret-ref">
-                  Existing secret in {createVaultLabel}
+                  Наявний секрет у {createVaultLabel}
                 </label>
                 <Input
                   id="new-secret-ref"
@@ -3040,14 +3073,14 @@ export function Secrets() {
                 >
                   {createAttempted && createValueError
                     ? createValueError
-                    : "Paperclip reads the value from your vault when a run starts. Change the value there."}
+                    : "Paperclip зчитує значення з вашого сховища під час запуску. Змінюйте значення там."}
                 </p>
                 <button
                   type="button"
                   className="self-start text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
                   onClick={() => setCreateMode("managed")}
                 >
-                  Store a new value instead
+                  Натомість зберегти нове значення
                 </button>
               </div>
             ) : null}
@@ -3055,7 +3088,7 @@ export function Secrets() {
             {secretValueProvider === "user" ? (
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium" htmlFor="new-secret-usage-guidance">
-                  Instructions for members <span className="font-normal text-muted-foreground">(optional)</span>
+                  Інструкції для учасників <span className="font-normal text-muted-foreground">(необов'язково)</span>
                 </label>
                 <Textarea
                   id="new-secret-usage-guidance"
@@ -3063,18 +3096,18 @@ export function Secrets() {
                   onChange={(event) =>
                     setCreateForm((current) => ({ ...current, usageGuidance: event.target.value }))
                   }
-                  placeholder="Where to create the key and which permissions it needs"
+                  placeholder="Де створити ключ і які дозволи йому потрібні"
                   className="min-h-(--sz-70px) text-sm"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Members without a value are asked for one. An agent uses the value of the person it is working for.
+                  Учасників без значення попросять його вказати. Агент використовує значення тієї людини, для якої працює.
                 </p>
               </div>
             ) : null}
 
             {secretValueProvider === "company" && createVaultOptions.length > 1 ? (
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium" htmlFor="new-secret-vault">Stored in</label>
+                <label className="text-sm font-medium" htmlFor="new-secret-vault">Зберігається в</label>
                 <select
                   id="new-secret-vault"
                   className={`h-9 w-full rounded-md border ${uiStyle("border-border bg-background px-2 text-sm outline-none aria-invalid:border-destructive", "field-outline bg-background px-2 text-sm")}`}
@@ -3097,16 +3130,16 @@ export function Secrets() {
                   {createVaultOptions.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
-                      {option.blockReason ? " — unavailable" : ""}
+                      {option.blockReason ? " — недоступне" : ""}
                     </option>
                   ))}
                 </select>
                 {createProviderBlockReason ? (
                   <p id="new-secret-vault-hint" className="text-xs text-destructive" role="alert">
-                    {createProviderBlockReason} Choose another vault
+                    {createProviderBlockReason} Виберіть інше сховище
                     {hideVaultsTab ? null : (
                       <>
-                        , or{" "}
+                        {" "}або{" "}
                         <button
                           type="button"
                           className="underline underline-offset-4"
@@ -3116,7 +3149,7 @@ export function Secrets() {
                             setActiveTab("vaults");
                           }}
                         >
-                          fix it in Vaults
+                          виправте його у «Сховищах»
                         </button>
                       </>
                     )}
@@ -3137,7 +3170,7 @@ export function Secrets() {
             {!editingDefinition ? (
               <div className="flex flex-col gap-1.5">
                 <p className="text-sm font-medium">
-                  Agents that can use it <span className="font-normal text-muted-foreground">(optional)</span>
+                  Агенти, які можуть використовувати <span className="font-normal text-muted-foreground">(необов'язково)</span>
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   {(agentsQuery.data ?? EMPTY_AGENTS)
@@ -3149,7 +3182,7 @@ export function Secrets() {
                         <button
                           type="button"
                           className="rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
-                          aria-label={`Remove ${agent.name}`}
+                          aria-label={`Прибрати ${agent.name}`}
                           onClick={() =>
                             setCreateAgentIds((current) => {
                               const next = new Set(current);
@@ -3168,12 +3201,12 @@ export function Secrets() {
                     onChange={setCreateAgentIds}
                     loading={agentsQuery.isPending}
                     disabled={createMutation.isPending}
-                    triggerLabel="Add agent"
+                    triggerLabel="Додати агента"
                     triggerIcon={<Plus className="h-3.5 w-3.5" />}
                     triggerVariant="outline"
                     triggerSize="sm"
                     contentAlign="start"
-                    emptyMessage="No agents yet."
+                    emptyMessage="Ще немає агентів."
                     showSelectionPreview={false}
                   />
                 </div>
@@ -3181,7 +3214,7 @@ export function Secrets() {
                   <p className="text-xs text-destructive" role="alert">{createAccessError}</p>
                 ) : createAgentIds.size === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    You can also give access later from the secret or from an agent&apos;s settings.
+                    Ви також можете надати доступ пізніше зі сторінки секрету або з налаштувань агента.
                   </p>
                 ) : null}
               </div>
@@ -3199,24 +3232,24 @@ export function Secrets() {
                   className={cn("h-4 w-4 transition-transform motion-reduce:transition-none", createMoreOpen && "rotate-90")}
                   aria-hidden
                 />
-                More options
+                Більше параметрів
               </button>
               {createMoreOpen ? (
                 <div id="new-secret-more" className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-sm font-medium" htmlFor="new-secret-description">Description</label>
+                    <label className="text-sm font-medium" htmlFor="new-secret-description">Опис</label>
                     <Input
                       id="new-secret-description"
                       value={createForm.description}
                       onChange={(event) =>
                         setCreateForm((current) => ({ ...current, description: event.target.value }))
                       }
-                      placeholder="What it is for"
+                      placeholder="Для чого він потрібен"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium" htmlFor="new-secret-key">
-                      {secretValueProvider === "user" ? "Environment variable" : "Key"}
+                      {secretValueProvider === "user" ? "Змінна середовища" : "Ключ"}
                     </label>
                     <Input
                       id="new-secret-key"
@@ -3240,10 +3273,10 @@ export function Secrets() {
                       {createAttempted && createKeyError
                         ? createKeyError
                         : editingDefinition
-                          ? "The name agents read. It can't change after creation."
+                          ? "Назва, яку зчитують агенти. Її не можна змінити після створення."
                           : secretValueProvider === "user"
-                            ? "The name agents read. It follows the secret's name unless you change it, and stays fixed after creation."
-                            : "A stable ID for the CLI and API. It follows the name unless you change it, and stays fixed after creation."}
+                            ? "Назва, яку зчитують агенти. Вона наслідує назву секрету, якщо ви її не зміните, і залишається фіксованою після створення."
+                            : "Стабільний ідентифікатор для CLI та API. Він наслідує назву, якщо ви його не зміните, і залишається фіксованим після створення."}
                     </p>
                   </div>
                 </div>
@@ -3260,17 +3293,17 @@ export function Secrets() {
 
             <div className="flex items-center justify-between gap-3">
               <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)} disabled={createMutation.isPending}>
-                Cancel
+                Скасувати
               </Button>
               <Button type="submit" disabled={createMutation.isPending}>
                 {createMutation.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
                 {createMutation.isPending
-                  ? "Saving…"
+                  ? "Збереження…"
                   : editingDefinition
-                    ? "Save changes"
+                    ? "Зберегти зміни"
                     : secretValueProvider === "company" && createMode === "external"
-                      ? "Link secret"
-                      : "Create secret"}
+                      ? "Прив'язати секрет"
+                      : "Створити секрет"}
               </Button>
             </div>
           </form>
@@ -3281,17 +3314,17 @@ export function Secrets() {
           <DialogHeader>
             <DialogTitle>
               {editingVault
-                ? `Edit ${editingVault.displayName}`
+                ? `Редагувати ${editingVault.displayName}`
                 : vaultForm.provider === "aws_secrets_manager"
-                  ? "Connect AWS Secrets Manager"
+                  ? "Підключити AWS Secrets Manager"
                   : vaultForm.provider === "local_encrypted"
-                    ? "Add a Paperclip-encrypted vault"
-                    : `Add a ${providerLabel(providers, vaultForm.provider)} vault`}
+                    ? "Додати зашифроване сховище Paperclip"
+                    : `Додати сховище ${providerLabel(providers, vaultForm.provider)}`}
             </DialogTitle>
             <DialogDescription>
               {vaultForm.provider === "aws_secrets_manager"
-                ? "Paperclip connects with the AWS role its server runs as. No access keys are stored."
-                : "Only settings are saved here. Credentials stay with Paperclip's server."}
+                ? "Paperclip підключається за роллю AWS, під якою запущено його сервер. Ключі доступу не зберігаються."
+                : "Тут зберігаються лише налаштування. Облікові дані залишаються на сервері Paperclip."}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -3307,14 +3340,14 @@ export function Secrets() {
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium" htmlFor="vault-name">Name</label>
+                <label className="text-sm font-medium" htmlFor="vault-name">Назва</label>
                 <Input
                   id="vault-name"
                   value={vaultForm.displayName}
                   onChange={(event) =>
                     setVaultForm((current) => ({ ...current, displayName: event.target.value }))
                   }
-                  placeholder={vaultForm.provider === "aws_secrets_manager" ? "prod-us-east" : "Production vault"}
+                  placeholder={vaultForm.provider === "aws_secrets_manager" ? "prod-us-east" : "Робоче сховище"}
                   autoComplete="off"
                   aria-invalid={vaultAttempted && Boolean(vaultNameError)}
                   autoFocus
@@ -3325,7 +3358,7 @@ export function Secrets() {
               </div>
               {vaultForm.provider === "aws_secrets_manager" ? (
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium" htmlFor="provider-vault-aws-region">AWS region</label>
+                  <label className="text-sm font-medium" htmlFor="provider-vault-aws-region">Регіон AWS</label>
                   <Input
                     id="provider-vault-aws-region"
                     value={vaultForm.region}
@@ -3345,8 +3378,8 @@ export function Secrets() {
             {vaultForm.status === "coming_soon" || vaultForm.status === "disabled" ? (
               <p className="text-sm text-muted-foreground">
                 {vaultForm.status === "disabled"
-                  ? "This vault is disabled. Enable it from the vault's menu to use it for secrets."
-                  : `${providerLabel(providers, vaultForm.provider)} vaults can be saved, but Paperclip can't store or read secrets in them yet.`}
+                  ? "Це сховище вимкнено. Увімкніть його в меню сховища, щоб використовувати для секретів."
+                  : `Сховища ${providerLabel(providers, vaultForm.provider)} можна зберегти, але Paperclip ще не може зберігати або читати в них секрети.`}
               </p>
             ) : (
               <label className="flex items-start gap-2.5 text-sm">
@@ -3360,10 +3393,10 @@ export function Secrets() {
                 <span className="flex flex-col gap-0.5">
                   <span>
                     {vaultForm.provider === "local_encrypted"
-                      ? "Use for new secrets by default"
-                      : `Use for new ${providerLabel(providers, vaultForm.provider)} secrets by default`}
+                      ? "Використовувати для нових секретів за замовчуванням"
+                      : `Використовувати для нових секретів ${providerLabel(providers, vaultForm.provider)} за замовчуванням`}
                   </span>
-                  <span className="text-xs text-muted-foreground">Existing secrets stay where they are.</span>
+                  <span className="text-xs text-muted-foreground">Наявні секрети залишаються там, де вони є.</span>
                 </span>
               </label>
             )}
@@ -3379,7 +3412,7 @@ export function Secrets() {
                     className={cn("h-4 w-4 transition-transform motion-reduce:transition-none", vaultAdvancedOpen && "rotate-90")}
                     aria-hidden
                   />
-                  Naming and tags
+                  Іменування та теги
                 </button>
                 {vaultAdvancedOpen ? <ProviderVaultFields form={vaultForm} onChange={setVaultForm} /> : null}
               </div>
@@ -3406,17 +3439,17 @@ export function Secrets() {
             {vaultError ? <p className="text-sm text-destructive" role="alert">{vaultError}</p> : null}
             <div className="flex items-center justify-between gap-3">
               <Button type="button" variant="ghost" onClick={() => setVaultDialogOpen(false)} disabled={saveVaultMutation.isPending}>
-                Cancel
+                Скасувати
               </Button>
               <Button type="submit" disabled={saveVaultMutation.isPending}>
                 {saveVaultMutation.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
                 {saveVaultMutation.isPending
-                  ? "Saving…"
+                  ? "Збереження…"
                   : editingVault
-                    ? "Save changes"
+                    ? "Зберегти зміни"
                     : vaultForm.provider === "aws_secrets_manager"
-                      ? "Connect vault"
-                      : "Add vault"}
+                      ? "Підключити сховище"
+                      : "Додати сховище"}
               </Button>
             </div>
           </form>
@@ -3427,40 +3460,40 @@ export function Secrets() {
           <DialogHeader>
             <DialogTitle>
               {selectedSecret?.managedMode === "external_reference" && rotateMode === "reference"
-                ? "Change reference"
-                : "Replace value"}
+                ? "Змінити посилання"
+                : "Замінити значення"}
             </DialogTitle>
             <DialogDescription>
               {selectedSecret?.managedMode !== "external_reference"
-                ? "Agents get the new value from their next run. The old one is kept as an earlier version."
+                ? "Агенти отримають нове значення з наступного запуску. Попереднє зберігається як раніша версія."
                 : rotateMode === "reference"
-                  ? "Points Paperclip at a different secret in your vault. The value in the vault is not changed."
-                  : "Writes the new value to the secret in your vault. Everything that reads that secret gets it, inside and outside Paperclip."}
+                  ? "Вказує Paperclip на інший секрет у вашому сховищі. Значення у сховищі не змінюється."
+                  : "Записує нове значення в секрет у вашому сховищі. Усе, що зчитує цей секрет, отримає його як у Paperclip, так і поза ним."}
             </DialogDescription>
           </DialogHeader>
           {selectedSecret && secretSupportsExternalValueWrite(selectedSecret) ? (
             <Tabs value={rotateMode} onValueChange={(value) => setRotateMode(value as RotateMode)}>
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="value">Replace value</TabsTrigger>
-                <TabsTrigger value="reference">Change reference</TabsTrigger>
+                <TabsTrigger value="value">Замінити значення</TabsTrigger>
+                <TabsTrigger value="reference">Змінити посилання</TabsTrigger>
               </TabsList>
             </Tabs>
           ) : null}
           <div>
-            <label className="text-sm font-medium" htmlFor="rotate-secret-vault">Stored in</label>
+            <label className="text-sm font-medium" htmlFor="rotate-secret-vault">Зберігається в</label>
             <select
               id="rotate-secret-vault"
               className={`h-9 w-full rounded-md border ${uiStyle("border-border bg-background px-2 text-sm outline-none", "field-outline bg-background px-2 text-sm")}`}
               value={rotateProviderConfigId}
               onChange={(event) => setRotateProviderConfigId(event.target.value)}
             >
-              <option value="">Paperclip&apos;s default</option>
+              <option value="">Paperclip за замовчуванням</option>
               {selectedRotateProviderConfigs.map((config) => {
                 const blockReason = getProviderConfigBlockReason(config);
                 return (
                   <option key={config.id} value={config.id} disabled={Boolean(blockReason)}>
                     {config.displayName}
-                    {config.isDefault ? " (default)" : ""}
+                    {config.isDefault ? " (за замовчуванням)" : ""}
                     {blockReason ? ` (${blockReason})` : ""}
                   </option>
                 );
@@ -3470,38 +3503,38 @@ export function Secrets() {
               <ProviderVaultInlineWarning config={selectedRotateProviderConfig} />
             ) : (
               <p className="mt-1 text-(length:--text-micro) text-muted-foreground">
-                Keeps using the storage this secret already has.
+                Продовжує використовувати сховище, яке вже призначено цьому секрету.
               </p>
             )}
           </div>
           {selectedSecret?.managedMode === "external_reference" && rotateMode === "reference" ? (
             <div>
-              <label className="text-sm font-medium" htmlFor="rotate-ref">New ARN or path</label>
+              <label className="text-sm font-medium" htmlFor="rotate-ref">Новий ARN або шлях</label>
               <Input
                 id="rotate-ref"
                 value={rotateExternalRef}
                 onChange={(event) => setRotateExternalRef(event.target.value)}
-                placeholder={selectedSecret.externalRef ?? "Updated reference"}
+                placeholder={selectedSecret.externalRef ?? "Оновлене посилання"}
                 className="font-mono text-xs"
               />
               <p className="mt-1 text-(length:--text-micro) text-muted-foreground">
-                Change the value in your vault first, then point Paperclip at it here.
+                Спочатку змініть значення у вашому сховищі, а потім вкажіть його для Paperclip тут.
               </p>
             </div>
           ) : (
             <div>
-              <label className="text-sm font-medium" htmlFor="rotate-value">New value</label>
+              <label className="text-sm font-medium" htmlFor="rotate-value">Нове значення</label>
               <Textarea
                 id="rotate-value"
                 value={rotateValue}
                 onChange={(event) => setRotateValue(event.target.value)}
                 rows={3}
                 className="font-mono text-xs"
-                placeholder="Paste the new value"
+                placeholder="Вставте нове значення"
               />
               {selectedSecret?.managedMode === "external_reference" ? (
                 <p className="mt-1 text-(length:--text-micro) text-muted-foreground">
-                  Written to <code className="font-mono">{selectedSecret.externalRef}</code> in the provider.
+                  Записується до <code className="font-mono">{selectedSecret.externalRef}</code> у провайдері.
                 </p>
               ) : null}
             </div>
@@ -3509,7 +3542,7 @@ export function Secrets() {
           {rotateError ? <p className="text-xs text-destructive">{rotateError}</p> : null}
           <DialogFooter>
             <Button variant="ghost" className="sm:mr-auto" onClick={() => setRotateOpen(false)}>
-              Cancel
+              Скасувати
             </Button>
             <Button
               onClick={() => {
@@ -3526,8 +3559,8 @@ export function Secrets() {
             >
               {rotateMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
               {selectedSecret?.managedMode === "external_reference" && rotateMode === "reference"
-                ? "Save reference"
-                : "Save new value"}
+                ? "Зберегти посилання"
+                : "Зберегти нове значення"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -3536,27 +3569,27 @@ export function Secrets() {
       <Dialog open={Boolean(deleteConfirm)} onOpenChange={(open) => !open && setDeleteConfirm(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Delete secret</DialogTitle>
+            <DialogTitle>Видалити секрет</DialogTitle>
             <DialogDescription>
-              Permanently delete <strong>{deleteConfirm?.name}</strong>? New runs start without the deleted credential.
+              Остаточно видалити <strong>{deleteConfirm?.name}</strong>? Нові запуски розпочнуться без видаленого облікового запису.
             </DialogDescription>
           </DialogHeader>
           {deleteUsageQuery.data && <SecretDeleteUsage bindings={deleteUsageQuery.data.bindings} />}
           {deleteUsageQuery.error ? (
-            <QueryErrorState error={deleteUsageQuery.error} action="check where this secret is used"
+            <QueryErrorState error={deleteUsageQuery.error} action="перевірити, де використовується цей секрет"
               onRetry={() => void deleteUsageQuery.refetch()} retrying={deleteUsageQuery.isFetching} />
           ) : deleteUsageQuery.isFetching || deleteUsageQuery.isPending ? (
-            <p role="status" className="text-sm text-muted-foreground">Checking where this secret is used…</p>
+            <p role="status" className="text-sm text-muted-foreground">Перевірка, де використовується цей секрет…</p>
           ) : null}
           <DialogFooter>
-            <Button variant="ghost" className="sm:mr-auto" onClick={() => setDeleteConfirm(null)}>Cancel</Button>
+            <Button variant="ghost" className="sm:mr-auto" onClick={() => setDeleteConfirm(null)}>Скасувати</Button>
             <Button
               variant="destructive"
               onClick={() => deleteConfirm && deleteMutation.mutate(deleteConfirm.id)}
               disabled={deleteMutation.isPending || deleteUsageQuery.fetchStatus !== "idle" || !deleteUsageQuery.isSuccess}
             >
               {deleteMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
-              Delete secret
+              Видалити секрет
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -3568,14 +3601,14 @@ export function Secrets() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Delete secret</DialogTitle>
+            <DialogTitle>Видалити секрет</DialogTitle>
             <DialogDescription>
-              Permanently removes <strong>{definitionDeleteConfirm?.name}</strong> for the whole organization.
-              Members' saved values stop being used, and agents that rely on it will fail until you give them another secret.
+              Остаточно видаляє <strong>{definitionDeleteConfirm?.name}</strong> для всієї організації.
+              Збережені значення учасників перестануть використовуватися, а агенти, які покладаються на нього, завершаться з помилкою, доки ви не надасте їм інший секрет.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" className="sm:mr-auto" onClick={() => setDefinitionDeleteConfirm(null)}>Cancel</Button>
+            <Button variant="ghost" className="sm:mr-auto" onClick={() => setDefinitionDeleteConfirm(null)}>Скасувати</Button>
             <Button
               variant="destructive"
               onClick={() =>
@@ -3584,7 +3617,7 @@ export function Secrets() {
               disabled={deleteDefinitionMutation.isPending}
             >
               {deleteDefinitionMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
-              Delete secret
+              Видалити секрет
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -3603,24 +3636,24 @@ export function Secrets() {
       <Dialog open={Boolean(removeVaultConfirm)} onOpenChange={(open) => !open && setRemoveVaultConfirm(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Remove {removeVaultConfirm?.displayName}</DialogTitle>
+            <DialogTitle>Видалити {removeVaultConfirm?.displayName}</DialogTitle>
             <DialogDescription>
-              This removes the vault from Paperclip only.{" "}
+              Це видалить сховище лише з Paperclip.{" "}
               {removeVaultConfirm?.provider === "aws_secrets_manager"
-                ? "Nothing is deleted in AWS."
-                : "Nothing is deleted in the vault itself."}{" "}
-              Secrets stored in it stop working until you move them to another vault.
+                ? "В AWS нічого не видаляється."
+                : "У самому сховищі нічого не видаляється."}{" "}
+              Секрети, що зберігаються в ньому, перестануть працювати, доки ви не перенесете їх до іншого сховища.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" className="sm:mr-auto" onClick={() => setRemoveVaultConfirm(null)}>Cancel</Button>
+            <Button variant="ghost" className="sm:mr-auto" onClick={() => setRemoveVaultConfirm(null)}>Скасувати</Button>
             <Button
               variant="destructive"
               onClick={() => removeVaultConfirm && removeVaultMutation.mutate(removeVaultConfirm.id)}
               disabled={removeVaultMutation.isPending}
             >
               {removeVaultMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
-              Remove vault
+              Видалити сховище
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -3681,27 +3714,27 @@ function SecretsFiltersPopover({
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm">
-          <Filter className="mr-1 h-3.5 w-3.5" /> Filter
+          <Filter className="mr-1 h-3.5 w-3.5" /> Фільтр
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="flex w-64 flex-col gap-4 p-3">
         <FilterChoices
-          label="Provided by"
+          label="Надає"
           value={providedByFilter}
           onChange={onProvidedByChange}
           options={[
-            { value: "all", label: "Anyone" },
-            { value: "company", label: "Organization" },
-            { value: "user", label: "Each user" },
+            { value: "all", label: "Будь-хто" },
+            { value: "company", label: "Організація" },
+            { value: "user", label: "Кожен користувач" },
           ]}
         />
         {providers.length > 1 ? (
           <FilterChoices
-            label="Stored in"
+            label="Зберігається в"
             value={providerFilter}
             onChange={onProviderChange}
             options={[
-              { value: "all", label: "Any vault" },
+              { value: "all", label: "Будь-яке сховище" },
               ...providers.map((provider) => ({
                 value: provider.id,
                 label: provider.id === "local_encrypted" ? "Paperclip" : provider.label,
@@ -3710,13 +3743,13 @@ function SecretsFiltersPopover({
           />
         ) : null}
         <FilterChoices
-          label="Status"
+          label="Статус"
           value={statusFilter}
           onChange={onStatusChange}
           options={[
-            { value: "current", label: "Active and disabled" },
-            { value: "disabled", label: "Disabled only" },
-            { value: "archived", label: "Archived" },
+            { value: "current", label: "Активні та вимкнені" },
+            { value: "disabled", label: "Лише вимкнені" },
+            { value: "archived", label: "Архівовані" },
           ]}
         />
       </PopoverContent>
@@ -3760,7 +3793,7 @@ function ProviderVaultInlineWarning({ config }: { config: CompanySecretProviderC
   if (!message) {
     return (
       <p className="mt-1 text-(length:--text-micro) text-muted-foreground">
-        {config.isDefault ? "Default vault" : "Vault"} · {config.status.replace("_", " ")}
+        {config.isDefault ? "Сховище за замовчуванням" : "Сховище"} · {config.status.replace("_", " ")}
       </p>
     );
   }
@@ -3824,7 +3857,7 @@ export function ProviderVaultsTab({
     return (
       <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Loading vaults
+        Завантаження сховищ
       </div>
     );
   }
@@ -3832,7 +3865,7 @@ export function ProviderVaultsTab({
   if (error) {
     return (
       <div className="py-4">
-        <QueryErrorState error={error} action="load vaults" onRetry={onRetry} retrying={retrying} />
+        <QueryErrorState error={error} action="завантажити сховища" onRetry={onRetry} retrying={retrying} />
       </div>
     );
   }
@@ -3847,15 +3880,15 @@ export function ProviderVaultsTab({
   const builtInCount = secretCounts?.get("built-in:local_encrypted") ?? 0;
 
   return (
-    <section aria-label="Vaults" className="flex flex-col gap-4">
+    <section aria-label="Сховища" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted-foreground">
-          Where secret values are kept. Paperclip encrypts them itself unless you connect a vault of your own.
+          Де зберігаються значення секретів. Paperclip шифрує їх самостійно, якщо ви не підключите власне сховище.
         </p>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm">
-              <Plus className="mr-1 h-3.5 w-3.5" /> Add vault
+              <Plus className="mr-1 h-3.5 w-3.5" /> Додати сховище
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64">
@@ -3864,9 +3897,9 @@ export function ProviderVaultsTab({
               return (
                 <DropdownMenuItem key={providerId} disabled={comingSoon} onSelect={() => onCreate(providerId)}>
                   {providerId === "local_encrypted"
-                    ? "Paperclip-encrypted vault"
+                    ? "Зашифроване сховище Paperclip"
                     : providerMap.get(providerId)?.label ?? providerId.replaceAll("_", " ")}
-                  {comingSoon ? <span className="ml-auto pl-4 text-xs text-muted-foreground">Coming soon</span> : null}
+                  {comingSoon ? <span className="ml-auto pl-4 text-xs text-muted-foreground">Незабаром</span> : null}
                 </DropdownMenuItem>
               );
             })}
@@ -3879,13 +3912,18 @@ export function ProviderVaultsTab({
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium">Paperclip</span>
-              {effectiveLocalDefaultId ? null : <Badge variant="secondary">Default</Badge>}
+              {effectiveLocalDefaultId ? null : <Badge variant="secondary">За замовчуванням</Badge>}
             </div>
-            <p className="text-xs text-muted-foreground">Encrypted and stored by Paperclip. Always available.</p>
+            <p className="text-xs text-muted-foreground">Зашифровано та зберігається в Paperclip. Завжди доступно.</p>
           </div>
           {secretCounts ? (
             <span className="shrink-0 pt-0.5 text-sm tabular-nums text-muted-foreground">
-              {builtInCount} {builtInCount === 1 ? "secret" : "secrets"}
+              {builtInCount}{" "}
+              {builtInCount % 10 === 1 && builtInCount % 100 !== 11
+                ? "секрет"
+                : builtInCount % 10 >= 2 && builtInCount % 10 <= 4 && (builtInCount % 100 < 10 || builtInCount % 100 >= 20)
+                  ? "секрети"
+                  : "секретів"}
             </span>
           ) : null}
           <span className="h-9 w-9 shrink-0" aria-hidden />
@@ -3952,21 +3990,21 @@ function ProviderVaultCard({
           <h3 className="text-sm font-medium">{config.displayName}</h3>
           <span className="text-sm text-muted-foreground">{providerName}</span>
           {isOverallDefault ? (
-            <Badge variant="secondary">Default</Badge>
+            <Badge variant="secondary">За замовчуванням</Badge>
           ) : config.isDefault && config.provider !== "local_encrypted" ? (
-            <Badge variant="outline" className="text-muted-foreground">Default for {providerName}</Badge>
+            <Badge variant="outline" className="text-muted-foreground">За замовчуванням для {providerName}</Badge>
           ) : null}
           {config.status === "disabled" ? (
-            <Badge variant="outline" className="text-muted-foreground">Disabled</Badge>
+            <Badge variant="outline" className="text-muted-foreground">Вимкнено</Badge>
           ) : config.status === "coming_soon" ? (
-            <Badge variant="outline" className="text-muted-foreground">Not available yet</Badge>
+            <Badge variant="outline" className="text-muted-foreground">Ще недоступно</Badge>
           ) : null}
         </div>
         {unavailable ? (
           <p className="text-xs text-muted-foreground">
             {config.status === "disabled"
-              ? "Secrets can't be stored in or read from this vault while it is disabled."
-              : "Paperclip can't store or read secrets here yet."}
+              ? "Секрети не можна зберігати в цьому сховищі або читати з нього, доки воно вимкнено."
+              : "Paperclip ще не може зберігати або читати секрети тут."}
           </p>
         ) : blockReason ? (
           <div className="flex flex-col gap-1 text-sm text-destructive" role="alert">
@@ -3975,7 +4013,7 @@ function ProviderVaultCard({
               {blockReason}
               <Button variant="outline" size="xs" className="text-foreground" onClick={onHealthCheck} disabled={pending}>
                 {pending ? <Loader2 className="animate-spin" /> : null}
-                Check again
+                Перевірити ще раз
               </Button>
             </p>
             {details?.guidance?.length ? (
@@ -3993,16 +4031,21 @@ function ProviderVaultCard({
             ) : (
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
             )}
-            {config.healthStatus === "warning" ? config.healthMessage ?? "Working, with a warning" : "Working"} · checked{" "}
+            {config.healthStatus === "warning" ? config.healthMessage ?? "Працює, є попередження" : "Працює"} · перевірено{" "}
             {formatRelative(config.healthCheckedAt)}
           </p>
         ) : (
-          <p className="text-xs text-muted-foreground">Not checked yet</p>
+          <p className="text-xs text-muted-foreground">Ще не перевірялося</p>
         )}
       </div>
       {secretCount !== null ? (
         <span className="shrink-0 pt-0.5 text-sm tabular-nums text-muted-foreground">
-          {secretCount} {secretCount === 1 ? "secret" : "secrets"}
+          {secretCount}{" "}
+          {secretCount % 10 === 1 && secretCount % 100 !== 11
+            ? "секрет"
+            : secretCount % 10 >= 2 && secretCount % 10 <= 4 && (secretCount % 100 < 10 || secretCount % 100 >= 20)
+              ? "секрети"
+              : "секретів"}
         </span>
       ) : null}
       <DropdownMenu>
@@ -4011,7 +4054,7 @@ function ProviderVaultCard({
             variant="ghost"
             size="icon-sm"
             className="-mt-1.5 shrink-0 text-muted-foreground"
-            aria-label={`Actions for ${config.displayName}`}
+            aria-label={`Дії для ${config.displayName}`}
             disabled={pending}
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
@@ -4019,10 +4062,10 @@ function ProviderVaultCard({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuItem onSelect={onEdit}>
-            <Edit3 className="h-4 w-4" /> Edit connection
+            <Edit3 className="h-4 w-4" /> Редагувати підключення
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onHealthCheck}>
-            <RefreshCw className="h-4 w-4" /> Check connection
+            <RefreshCw className="h-4 w-4" /> Перевірити підключення
           </DropdownMenuItem>
           {config.provider === "aws_secrets_manager" ? (
             <DropdownMenuItem
@@ -4030,28 +4073,28 @@ function ProviderVaultCard({
               disabled={Boolean(blockReason)}
               data-testid={`provider-vault-refresh-secrets-${config.id}`}
             >
-              <Cloud className="h-4 w-4" /> Import secrets from it
+              <Cloud className="h-4 w-4" /> Імпортувати секрети з нього
             </DropdownMenuItem>
           ) : null}
           {config.isDefault || blockReason ? null : (
             <DropdownMenuItem onSelect={onSetDefault}>
-              <Star className="h-4 w-4" /> Make default
+              <Star className="h-4 w-4" /> Зробити за замовчуванням
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
           {config.status === "disabled" ? (
             onEnable ? (
               <DropdownMenuItem onSelect={onEnable}>
-                <CheckCircle2 className="h-4 w-4" /> Enable
+                <CheckCircle2 className="h-4 w-4" /> Увімкнути
               </DropdownMenuItem>
             ) : null
           ) : (
             <DropdownMenuItem onSelect={onDisable}>
-              <Ban className="h-4 w-4" /> Disable
+              <Ban className="h-4 w-4" /> Вимкнути
             </DropdownMenuItem>
           )}
           <DropdownMenuItem variant="destructive" onSelect={onRemove}>
-            <Trash2 className="h-4 w-4" /> Remove vault
+            <Trash2 className="h-4 w-4" /> Видалити сховище
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -4079,7 +4122,7 @@ function ProviderVaultFields({
           onCheckedChange={(checked) => setField("backupReminderAcknowledged", checked === true)}
         />
         <span>
-          I understand that restoring a backup needs both the database and Paperclip&apos;s encryption key file.
+          Я розумію, що для відновлення з резервної копії потрібні як база даних, так і файл ключа шифрування Paperclip.
         </span>
       </label>
     );
@@ -4088,11 +4131,11 @@ function ProviderVaultFields({
   if (form.provider === "aws_secrets_manager") {
     return (
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField label="Namespace" value={form.namespace} onChange={(value) => setField("namespace", value)} placeholder="production" />
-        <TextField label="Secret name prefix" value={form.secretNamePrefix} onChange={(value) => setField("secretNamePrefix", value)} placeholder="paperclip" />
-        <TextField label="KMS key id" value={form.kmsKeyId} onChange={(value) => setField("kmsKeyId", value)} placeholder="alias/paperclip-secrets" />
-        <TextField label="Owner tag" value={form.ownerTag} onChange={(value) => setField("ownerTag", value)} placeholder="platform" />
-        <TextField label="Environment tag" value={form.environmentTag} onChange={(value) => setField("environmentTag", value)} placeholder="prod" />
+        <TextField label="Простір імен" value={form.namespace} onChange={(value) => setField("namespace", value)} placeholder="production" />
+        <TextField label="Префікс назви секрету" value={form.secretNamePrefix} onChange={(value) => setField("secretNamePrefix", value)} placeholder="paperclip" />
+        <TextField label="Ідентифікатор ключа KMS" value={form.kmsKeyId} onChange={(value) => setField("kmsKeyId", value)} placeholder="alias/paperclip-secrets" />
+        <TextField label="Тег власника" value={form.ownerTag} onChange={(value) => setField("ownerTag", value)} placeholder="platform" />
+        <TextField label="Тег середовища" value={form.environmentTag} onChange={(value) => setField("environmentTag", value)} placeholder="prod" />
       </div>
     );
   }
@@ -4100,20 +4143,20 @@ function ProviderVaultFields({
   if (form.provider === "gcp_secret_manager") {
     return (
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField label="Project id" value={form.projectId} onChange={(value) => setField("projectId", value)} placeholder="paperclip-prod" />
-        <TextField label="Location" value={form.location} onChange={(value) => setField("location", value)} placeholder="global" />
-        <TextField label="Namespace" value={form.namespace} onChange={(value) => setField("namespace", value)} placeholder="production" />
-        <TextField label="Secret name prefix" value={form.secretNamePrefix} onChange={(value) => setField("secretNamePrefix", value)} placeholder="paperclip" />
+        <TextField label="Ідентифікатор проєкту" value={form.projectId} onChange={(value) => setField("projectId", value)} placeholder="paperclip-prod" />
+        <TextField label="Розташування" value={form.location} onChange={(value) => setField("location", value)} placeholder="global" />
+        <TextField label="Простір імен" value={form.namespace} onChange={(value) => setField("namespace", value)} placeholder="production" />
+        <TextField label="Префікс назви секрету" value={form.secretNamePrefix} onChange={(value) => setField("secretNamePrefix", value)} placeholder="paperclip" />
       </div>
     );
   }
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <TextField label="Address" value={form.address} onChange={(value) => setField("address", value)} placeholder="https://vault.example.com" />
-      <TextField label="Namespace" value={form.namespace} onChange={(value) => setField("namespace", value)} placeholder="admin" />
-      <TextField label="Mount path" value={form.mountPath} onChange={(value) => setField("mountPath", value)} placeholder="secret" />
-      <TextField label="Secret path prefix" value={form.secretPathPrefix} onChange={(value) => setField("secretPathPrefix", value)} placeholder="paperclip/prod" />
+      <TextField label="Адреса" value={form.address} onChange={(value) => setField("address", value)} placeholder="https://vault.example.com" />
+      <TextField label="Простір імен" value={form.namespace} onChange={(value) => setField("namespace", value)} placeholder="admin" />
+      <TextField label="Шлях монтування" value={form.mountPath} onChange={(value) => setField("mountPath", value)} placeholder="secret" />
+      <TextField label="Префікс шляху секрету" value={form.secretPathPrefix} onChange={(value) => setField("secretPathPrefix", value)} placeholder="paperclip/prod" />
     </div>
   );
 }
@@ -4140,10 +4183,9 @@ function AwsProviderVaultDiscoveryPanel({
     <div className="space-y-3 border-t border-border pt-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">Check access</p>
+          <p className="text-sm font-medium">Перевірити доступ</p>
           <p className="text-xs text-muted-foreground">
-            Looks at secret names and tags in this region to confirm Paperclip can reach it and to suggest naming
-            settings. Values are not read.
+            Переглядає назви та теги секретів у цьому регіоні, щоб підтвердити доступність для Paperclip і запропонувати налаштування іменування. Значення не зчитуються.
           </p>
         </div>
         <Button
@@ -4159,18 +4201,18 @@ function AwsProviderVaultDiscoveryPanel({
           ) : (
             <Search className="h-3.5 w-3.5 mr-1" />
           )}
-          Check AWS
+          Перевірити AWS
         </Button>
       </div>
 
       {!canDiscover ? (
-        <p className="text-xs text-muted-foreground">Enter an AWS region first.</p>
+        <p className="text-xs text-muted-foreground">Спочатку введіть регіон AWS.</p>
       ) : null}
 
       {loading ? (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Checking AWS
+          Перевірка AWS
         </div>
       ) : null}
 
@@ -4191,7 +4233,7 @@ function AwsProviderVaultDiscoveryPanel({
 
       {preview && preview.candidates.length === 0 && !loading ? (
         <p className="text-xs text-muted-foreground">
-          Paperclip reached AWS. There was nothing to suggest, so fill in naming settings yourself if you need them.
+          Paperclip підключився до AWS. Немає пропозицій для заповнення, тож за потреби вкажіть налаштування іменування вручну.
         </p>
       ) : null}
 
@@ -4200,8 +4242,7 @@ function AwsProviderVaultDiscoveryPanel({
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Database className="h-3.5 w-3.5" />
             <span>
-              {preview.candidates.length} candidate{preview.candidates.length === 1 ? "" : "s"} from{" "}
-              {preview.sampledSecretCount} sampled secret{preview.sampledSecretCount === 1 ? "" : "s"}
+              {preview.candidates.length} варіант(ів) із {preview.sampledSecretCount} перевірених секретів
             </span>
           </div>
           <div className="space-y-2" data-testid="aws-vault-discovery-candidates">
@@ -4227,7 +4268,7 @@ function CopyDetailsButton({ text }: { text: string }) {
   const { copied, failed, copy } = useCopyAction();
   return (
     <Button type="button" variant="ghost" size="sm" onClick={() => void copy(text)}>
-      {copied ? "Copied" : failed ? "Copy failed" : "Copy"}
+      {copied ? "Скопійовано" : failed ? "Помилка копіювання" : "Копіювати"}
     </Button>
   );
 }
@@ -4268,42 +4309,42 @@ function AwsProviderVaultDiscoveryError({
         <div className="min-w-0 flex-1 space-y-2">
           <div>
             <p className="font-medium">
-              {isAccessDenied ? "AWS discovery needs ListSecrets permission" : "AWS discovery failed"}
+              {isAccessDenied ? "Для виявлення в AWS потрібен дозвіл ListSecrets" : "Не вдалося виконати виявлення в AWS"}
             </p>
             <p className="mt-1 leading-relaxed text-destructive/85">
               {isAccessDenied
                 ? details?.actionableMessage ??
-                  "Discovery needs secretsmanager:ListSecrets in the selected region for the Paperclip server runtime/provider credential path."
+                  "Для виявлення потрібен дозвіл secretsmanager:ListSecrets у вибраному регіоні для облікового запису сервера Paperclip."
                 : message}
             </p>
           </div>
           {isAccessDenied ? (
             <p className="leading-relaxed text-destructive/85">
               {details?.safeAlternative ??
-                "If you already know the exact AWS Secrets Manager ARN, paste/link that ARN instead of using discovery. Exact-resource DescribeSecret and runtime read permissions are still required."}
+                "Якщо ви вже знаєте точний ARN у AWS Secrets Manager, вставте/прив'яжіть його замість виявлення. Дозволи DescribeSecret та читання під час виконання все одно потрібні."}
             </p>
           ) : null}
           <dl className="grid gap-1 text-destructive/80 sm:grid-cols-2">
             <div>
-              <dt className="font-medium">Region</dt>
+              <dt className="font-medium">Регіон</dt>
               <dd>{region}</dd>
             </div>
             <div>
-              <dt className="font-medium">Operation</dt>
+              <dt className="font-medium">Операція</dt>
               <dd>{details?.operation ?? "secret_provider_config.discovery.preview"}</dd>
             </div>
             <div>
-              <dt className="font-medium">Provider</dt>
+              <dt className="font-medium">Провайдер</dt>
               <dd>{details?.provider ?? "aws_secrets_manager"}</dd>
             </div>
             <div>
-              <dt className="font-medium">Vault context</dt>
+              <dt className="font-medium">Контекст сховища</dt>
               <dd>{details?.providerVaultContext ?? "draft_config"}</dd>
             </div>
           </dl>
           <div className="rounded-md border border-destructive/20 bg-background/70 p-2 text-foreground">
             <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="font-medium text-muted-foreground">Safe request/error details</span>
+              <span className="font-medium text-muted-foreground">Безпечні деталі запиту/помилки</span>
               <CopyDetailsButton text={detailsText} />
             </div>
             <pre className={cn("max-h-36 overflow-auto whitespace-pre-wrap break-words font-mono text-(length:--text-micro) leading-relaxed", ANALYTICS_MASK_CLASS)}>
@@ -4363,7 +4404,7 @@ function SecretCreateError({
         <div className="min-w-0 flex-1 space-y-2">
           <div>
             <p className="font-medium">
-              {isAccessDenied ? "AWS secret creation needs CreateSecret permission" : "AWS secret creation failed"}
+              {isAccessDenied ? "Для створення секрету в AWS потрібен дозвіл CreateSecret" : "Не вдалося створити секрет в AWS"}
             </p>
             <p className="mt-1 leading-relaxed text-destructive/85">
               {details?.actionableMessage ?? message}
@@ -4375,28 +4416,28 @@ function SecretCreateError({
           <dl className="grid gap-1 text-destructive/80 sm:grid-cols-2">
             {details?.requiredCapability ? (
               <div>
-                <dt className="font-medium">Required IAM capability</dt>
+                <dt className="font-medium">Необхідний дозвіл IAM</dt>
                 <dd className="font-mono">{details.requiredCapability}</dd>
               </div>
             ) : null}
             {details?.region ? (
               <div>
-                <dt className="font-medium">Region</dt>
+                <dt className="font-medium">Регіон</dt>
                 <dd>{details.region}</dd>
               </div>
             ) : null}
             <div>
-              <dt className="font-medium">Provider vault</dt>
-              <dd className="break-all">{details?.providerConfigId ?? providerConfigId ?? "Deployment default"}</dd>
+              <dt className="font-medium">Сховище провайдера</dt>
+              <dd className="break-all">{details?.providerConfigId ?? providerConfigId ?? "За замовчуванням розгортання"}</dd>
             </div>
             <div>
-              <dt className="font-medium">Operation</dt>
+              <dt className="font-medium">Операція</dt>
               <dd>{details?.operation ?? "secret.create"}</dd>
             </div>
           </dl>
           <div className="rounded-md border border-destructive/20 bg-background/70 p-2 text-foreground">
             <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="font-medium text-muted-foreground">Safe request/error details</span>
+              <span className="font-medium text-muted-foreground">Безпечні деталі запиту/помилки</span>
               <CopyDetailsButton text={detailsText} />
             </div>
             <pre className={cn("max-h-36 overflow-auto whitespace-pre-wrap break-words font-mono text-(length:--text-micro) leading-relaxed", ANALYTICS_MASK_CLASS)}>
@@ -4429,11 +4470,11 @@ function AwsProviderVaultDiscoveryCandidateRow({
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-medium leading-snug">{candidate.displayName}</p>
             <span className="text-xs text-muted-foreground">
-              {candidate.sampleCount} sample{candidate.sampleCount === 1 ? "" : "s"}
+              {candidate.sampleCount} зразок(ів)
             </span>
           </div>
           <p className="mt-1 truncate text-xs text-muted-foreground">
-            {fieldSummary.length > 0 ? fieldSummary.join(" / ") : "No stable namespace or prefix detected"}
+            {fieldSummary.length > 0 ? fieldSummary.join(" / ") : "Стабільного простору імен або префікса не виявлено"}
           </p>
           {candidate.samples[0] ? (
             <p className="mt-1 truncate font-mono text-(length:--text-micro) text-muted-foreground">
@@ -4442,7 +4483,7 @@ function AwsProviderVaultDiscoveryCandidateRow({
           ) : null}
         </div>
         <Button type="button" variant="ghost" size="sm" onClick={onApply}>
-          Use values
+          Використати значення
         </Button>
       </div>
       {candidate.warnings.length > 0 ? (
@@ -4477,7 +4518,7 @@ function TextField({
     <div>
       <label className="text-sm font-medium" htmlFor={id}>
         {label}
-        {required ? null : <span className="font-normal text-muted-foreground"> (optional)</span>}
+        {required ? null : <span className="font-normal text-muted-foreground"> (необов'язково)</span>}
       </label>
       <Input id={id} className="mt-1.5" value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
     </div>
@@ -4504,15 +4545,15 @@ function CoverageInline({
   const coverageView = useQueryView(coverageQuery);
   const summary = coverage ?? coverageQuery.data;
   if (!summary && (coverageQuery.isPending || coverageView.kind === "reconnecting")) {
-    return compact ? null : <span className="text-muted-foreground">Loading…</span>;
+    return compact ? null : <span className="text-muted-foreground">Завантаження…</span>;
   }
-  if (!summary && coverageView.kind === "error") return compact ? null : <span className="text-destructive">Coverage unavailable</span>;
+  if (!summary && coverageView.kind === "error") return compact ? null : <span className="text-destructive">Охоплення недоступне</span>;
   if (compact) {
     if (!summary) return null;
     const total = summary.configuredCount + summary.missingCount + summary.inactiveCount;
     return (
       <>
-        {summary.configuredCount} of {total} added
+        {summary.configuredCount} з {total} додано
       </>
     );
   }
@@ -4521,7 +4562,7 @@ function CoverageInline({
       <Users className="h-3 w-3" />
       <span className="truncate">{coverageSummaryLabel(summary)}</span>
       {summary && summary.missingCount > 0 ? (
-        <span className="shrink-0">· {summary.missingCount} missing</span>
+        <span className="shrink-0">· {summary.missingCount} відсутні</span>
       ) : null}
     </span>
   );
@@ -4541,15 +4582,15 @@ function DetailSection({ title, children }: { title: string; children: React.Rea
 function UserSecretDetailsTab({ definition }: { definition: UserSecretDefinition }) {
   return (
     <dl className="flex flex-col text-sm">
-      <DetailRow label="Provided by">Each user</DetailRow>
-      <DetailRow label="Description">
+      <DetailRow label="Надає">Кожен користувач</DetailRow>
+      <DetailRow label="Опис">
         {definition.description ?? <span className="text-muted-foreground">—</span>}
       </DetailRow>
-      <DetailRow label="Instructions">
+      <DetailRow label="Інструкції">
         {definition.usageGuidance ?? <span className="text-muted-foreground">—</span>}
       </DetailRow>
-      <DetailRow label="Created">{formatRelative(definition.createdAt)}</DetailRow>
-      <DetailRow label="Updated">{formatRelative(definition.updatedAt)}</DetailRow>
+      <DetailRow label="Створено">{formatRelative(definition.createdAt)}</DetailRow>
+      <DetailRow label="Оновлено">{formatRelative(definition.updatedAt)}</DetailRow>
     </dl>
   );
 }
@@ -4572,25 +4613,24 @@ function UserSecretCoverageTab({
   const coverageView = useQueryView(coverageQuery);
   const summary = coverage ?? coverageQuery.data;
   if (!summary && (coverageQuery.isPending || coverageView.kind === "reconnecting")) {
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
+    return <p className="text-sm text-muted-foreground">Завантаження…</p>;
   }
   if (!summary || (coverage === undefined && coverageView.kind === "error")) {
-    return <p className="text-sm text-muted-foreground">Member counts are unavailable right now.</p>;
+    return <p className="text-sm text-muted-foreground">Кількість учасників зараз недоступна.</p>;
   }
   const total = summary.configuredCount + summary.missingCount + summary.inactiveCount;
   return (
     <div className="flex flex-col gap-1 text-sm">
       <p>
-        {summary.configuredCount} of {total} {total === 1 ? "member has" : "members have"} added their value.
+        {summary.configuredCount} з {total} {total === 1 ? "учасника додав" : "учасників додали"} своє значення.
       </p>
       {summary.inactiveCount > 0 ? (
         <p className="text-muted-foreground">
-          {summary.inactiveCount} {summary.inactiveCount === 1 ? "value is" : "values are"} turned off.
+          {summary.inactiveCount} {summary.inactiveCount === 1 ? "значення вимкнено" : "значень вимкнено"}.
         </p>
       ) : null}
       <p className="text-xs text-muted-foreground">
-        Members without a value are asked for one when an agent working for them needs it. Each person adds theirs
-        under My secrets.
+        Учасників без значення попросять його вказати, коли агент, що працює для них, потребуватиме його. Кожен додає своє у розділі «Мої секрети».
       </p>
     </div>
   );
@@ -4675,7 +4715,7 @@ function AgentAccessSection({
       setEnvKeyDirty(false);
       setAccessError(null);
       invalidateAfterChange(variables.agentId);
-      pushToast({ title: "Access granted", body: `${agent.name} now receives ${variables.key}`, tone: "success" });
+      pushToast({ title: "Доступ надано", body: `${agent.name} тепер отримує ${variables.key}`, tone: "success" });
     },
     onError: (error) => setAccessError(readableErrorMessage(error)),
   });
@@ -4685,7 +4725,7 @@ function AgentAccessSection({
     onSuccess: (agent, variables) => {
       setAccessError(null);
       invalidateAfterChange(variables.agentId);
-      pushToast({ title: "Access removed", body: agent.name, tone: "info" });
+      pushToast({ title: "Доступ прибрано", body: agent.name, tone: "info" });
     },
     onError: (error) => setAccessError(readableErrorMessage(error)),
   });
@@ -4696,32 +4736,32 @@ function AgentAccessSection({
   const unavailable = agentsView.kind === "error";
 
   return (
-    <section className="flex flex-col gap-2" aria-label="Agents that can use it">
+    <section className="flex flex-col gap-2" aria-label="Агенти, які можуть використовувати">
       <div className="flex min-h-7 items-center justify-between gap-2">
-        <h3 className={detailSectionTitle}>Agents that can use it</h3>
+        <h3 className={detailSectionTitle}>Агенти, які можуть використовувати</h3>
         {!loading && !unavailable ? (
           <Popover open={addOpen} onOpenChange={setAddOpen}>
             <PopoverTrigger asChild>
               <Button type="button" variant="ghost" size="xs">
-                <Plus /> Add agent
+                <Plus /> Додати агента
               </Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="flex w-72 flex-col gap-3 p-3">
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium" htmlFor="agent-access-agent">
-                  Agent
+                  Агент
                 </label>
                 <AgentSelect
                   id="agent-access-agent"
                   agents={grantableAgents}
                   value={selectedAgentId}
                   onChange={setSelectedAgentId}
-                  emptyMessage="Every agent already has access."
+                  emptyMessage="Усі агенти вже мають доступ."
                 />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium" htmlFor="agent-access-env-key">
-                  Environment variable
+                  Змінна середовища
                 </label>
                 <Input
                   id="agent-access-env-key"
@@ -4735,10 +4775,10 @@ function AgentAccessSection({
                 />
                 {effectiveEnvKey && !envKeyValid ? (
                   <p className="text-xs text-destructive">
-                    Use letters, digits and underscores, and don&apos;t start with a digit.
+                    Використовуйте літери, цифри та підкреслення, не починаючи з цифри.
                   </p>
                 ) : (
-                  <p className="text-xs text-muted-foreground">The name the agent reads it under.</p>
+                  <p className="text-xs text-muted-foreground">Назва, за якою агент його зчитує.</p>
                 )}
               </div>
               <div className="flex justify-end">
@@ -4749,7 +4789,7 @@ function AgentAccessSection({
                   onClick={() => grantMutation.mutate({ agentId: selectedAgentId, key: effectiveEnvKey })}
                 >
                   {grantMutation.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
-                  Give access
+                  Надати доступ
                 </Button>
               </div>
             </PopoverContent>
@@ -4757,10 +4797,10 @@ function AgentAccessSection({
         ) : null}
       </div>
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading agents…</p>
+        <p className="text-sm text-muted-foreground">Завантаження агентів…</p>
       ) : unavailable ? (
         <p className="text-sm text-muted-foreground">
-          The agent list is unavailable. Manage access from each agent&apos;s settings instead.
+          Список агентів недоступний. Керуйте доступом у налаштуваннях кожного агента.
         </p>
       ) : agentAccess.length > 0 ? (
         <ul className="flex flex-col">
@@ -4776,7 +4816,7 @@ function AgentAccessSection({
                 variant="ghost"
                 size="icon-xs"
                 className="shrink-0 text-muted-foreground"
-                aria-label={`Remove access for ${agent.name}`}
+                aria-label={`Прибрати доступ для ${agent.name}`}
                 disabled={revokeMutation.isPending}
                 onClick={() => revokeMutation.mutate({ agentId: agent.id })}
               >
@@ -4786,7 +4826,7 @@ function AgentAccessSection({
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">No agent can use this secret yet.</p>
+        <p className="text-sm text-muted-foreground">Жоден агент ще не може використовувати цей секрет.</p>
       )}
       {accessError ? (
         <p className="text-xs text-destructive" role="alert">
@@ -4796,8 +4836,8 @@ function AgentAccessSection({
       {!loading && !unavailable ? (
         <p className="text-xs text-muted-foreground">
           {reference.kind === "company"
-            ? "An agent gets it as an environment variable when its run starts."
-            : "An agent gets the value of the person it is working for when its run starts."}
+            ? "Агент отримує його як змінну середовища на початку запуску."
+            : "Агент отримує значення тієї людини, для якої працює, на початку запуску."}
         </p>
       ) : null}
     </section>
@@ -4829,8 +4869,8 @@ function SecretDetailsTab({
   );
   return (
     <dl className="flex flex-col text-sm">
-      <DetailRow label="Provided by">Organization</DetailRow>
-      <DetailRow label={linked ? "Linked from" : "Stored in"}>
+      <DetailRow label="Надає">Організація</DetailRow>
+      <DetailRow label={linked ? "Пов'язано з" : "Зберігається в"}>
         {onManageVaults ? (
           <button type="button" className="text-left hover:underline" onClick={onManageVaults}>
             {vault}
@@ -4841,12 +4881,12 @@ function SecretDetailsTab({
         {blockReason ? (
           <span className="mt-1 flex items-start gap-1.5 text-xs text-destructive">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-            {blockReason} Agents can&apos;t read this secret until the vault is fixed.
+            {blockReason} Агенти не зможуть зчитати цей секрет, доки сховище не буде виправлено.
           </span>
         ) : null}
       </DetailRow>
       {secret.externalRef ? (
-        <DetailRow label="Reference">
+        <DetailRow label="Посилання">
           <span className="break-all font-mono text-xs">{secret.externalRef}</span>
           {linked ? (
             <span className="mt-1 block text-xs text-muted-foreground">
@@ -4855,15 +4895,15 @@ function SecretDetailsTab({
           ) : null}
         </DetailRow>
       ) : null}
-      <DetailRow label="Description">
+      <DetailRow label="Опис">
         {secret.description ?? <span className="text-muted-foreground">—</span>}
       </DetailRow>
-      <DetailRow label={linked && !canWriteExternalValue ? "Reference changed" : "Value replaced"}>
+      <DetailRow label={linked && !canWriteExternalValue ? "Посилання змінено" : "Значення замінено"}>
         {formatRelative(secret.lastRotatedAt)}
-        <span className="text-muted-foreground"> · version {secret.latestVersion}</span>
+        <span className="text-muted-foreground"> · версія {secret.latestVersion}</span>
       </DetailRow>
-      <DetailRow label="Last used">{formatRelative(secret.lastResolvedAt)}</DetailRow>
-      <DetailRow label="Created">{formatRelative(secret.createdAt)}</DetailRow>
+      <DetailRow label="Востаннє використано">{formatRelative(secret.lastResolvedAt)}</DetailRow>
+      <DetailRow label="Створено">{formatRelative(secret.createdAt)}</DetailRow>
     </dl>
   );
 }
@@ -4878,7 +4918,7 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
 }
 
 function SecretDeleteUsage({ bindings }: { bindings: CompanySecretUsageBinding[] }) {
-  if (bindings.length === 0) return <p className="text-sm text-muted-foreground">This secret is not used by any settings.</p>;
+  if (bindings.length === 0) return <p className="text-sm text-muted-foreground">Цей секрет не використовується в жодних налаштуваннях.</p>;
   const runtimeBindings = bindings.filter(({ target, configPath }) =>
     secretRuntimeBindingPath(target.type, configPath));
   const runtimeBindingIds = new Set(runtimeBindings.map((binding) => binding.id));
@@ -4889,15 +4929,15 @@ function SecretDeleteUsage({ bindings }: { bindings: CompanySecretUsageBinding[]
         <section>
           <h3 className="text-sm font-medium">
             {runtimeBindings.some(({ configPath }) => !configPath.startsWith("env."))
-              ? "Runtime settings that will be cleared"
-              : "Environment variables that will be removed"}
+              ? "Налаштування виконання, які буде очищено"
+              : "Змінні середовища, які буде видалено"}
           </h3>
           <SecretUsageTab loading={false} bindings={runtimeBindings} />
         </section>
       )}
       {otherBindings.length > 0 && (
         <section>
-          <h3 className="text-sm font-medium">Other uses of this secret</h3>
+          <h3 className="text-sm font-medium">Інші місця використання цього секрету</h3>
           <SecretUsageTab loading={false} bindings={otherBindings} />
         </section>
       )}
@@ -4908,10 +4948,10 @@ function SecretDeleteUsage({ bindings }: { bindings: CompanySecretUsageBinding[]
 /** Every place the secret is set, including projects, environments and plugins. */
 export function SecretUsageTab({ loading, bindings }: { loading: boolean; bindings: CompanySecretUsageBinding[] }) {
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
+    return <p className="text-sm text-muted-foreground">Завантаження…</p>;
   }
   if (bindings.length === 0) {
-    return <p className="text-sm text-muted-foreground">Not set anywhere yet.</p>;
+    return <p className="text-sm text-muted-foreground">Ще ніде не задано.</p>;
   }
   return (
     <ul className="flex flex-col">
@@ -4937,7 +4977,7 @@ export function SecretUsageTab({ loading, bindings }: { loading: boolean; bindin
               <span className="font-mono">
                 {deliveryMode === "api" ? aliasFromConfigPath(binding.configPath) : binding.configPath}
               </span>
-              {binding.required ? "" : " · optional"}
+              {binding.required ? "" : " · необов'язково"}
             </span>
           </li>
         );
@@ -4947,13 +4987,13 @@ export function SecretUsageTab({ loading, bindings }: { loading: boolean; bindin
 }
 
 const ACCESS_OUTCOME_TEXT: Record<SecretAccessEvent["outcome"], string> = {
-  success: "used it",
-  failure: "could not read it",
-  missing: "asked for it, but no value was set",
-  inactive: "asked for it while it was turned off",
-  not_allowed: "was refused: no access",
-  optional_omitted: "ran without it",
-  provider_error: "could not read it: the vault did not answer",
+  success: "використав його",
+  failure: "не зміг зчитати його",
+  missing: "запитав його, але значення не задано",
+  inactive: "запитав його, коли він був вимкнений",
+  not_allowed: "отримав відмову: немає доступу",
+  optional_omitted: "запустився без нього",
+  provider_error: "не зміг зчитати його: сховище не відповіло",
 };
 
 const ACTIVITY_PREVIEW_COUNT = 5;
@@ -4984,11 +5024,11 @@ export function SecretEventsTab({
   });
   const agentNames = useMemo(() => new Map((agents ?? []).map((agent) => [agent.id, agent.name])), [agents]);
   const userLabel = (userId: string | null): string => {
-    if (!userId) return "someone";
+    if (!userId) return "хтось";
     const entry: CompanyUserDirectoryEntry | undefined = directory?.users.find(
       (u) => u.principalId === userId,
     );
-    return entry?.user?.name?.trim() || entry?.user?.email?.trim() || "a member";
+    return entry?.user?.name?.trim() || entry?.user?.email?.trim() || "учасник";
   };
   const actorLabel = (event: SecretAccessEvent): string =>
     agentNames.get(event.consumerId) ??
@@ -4996,10 +5036,10 @@ export function SecretEventsTab({
     consumerTypeLabel(event.consumerType);
 
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
+    return <p className="text-sm text-muted-foreground">Завантаження…</p>;
   }
   if (events.length === 0) {
-    return <p className="text-sm text-muted-foreground">No activity yet. Each time an agent reads it, that shows here.</p>;
+    return <p className="text-sm text-muted-foreground">Ще немає активності. Щоразу, коли агент зчитує секрет, запис з'являється тут.</p>;
   }
   const visible = showAll ? events : events.slice(0, ACTIVITY_PREVIEW_COUNT);
   return (
@@ -5010,10 +5050,10 @@ export function SecretEventsTab({
             <span className={cn("min-w-0", event.outcome !== "success" && event.outcome !== "optional_omitted" && "text-destructive")}>
               {actorLabel(event)} {ACCESS_OUTCOME_TEXT[event.outcome] ?? event.outcome}
               {event.responsibleUserId ? (
-                <span className="text-muted-foreground"> · for {userLabel(event.responsibleUserId)}</span>
+                <span className="text-muted-foreground"> · для {userLabel(event.responsibleUserId)}</span>
               ) : null}
               {event.credentialOwnerUserId && event.credentialOwnerUserId !== event.responsibleUserId ? (
-                <span className="text-muted-foreground"> · value from {userLabel(event.credentialOwnerUserId)}</span>
+                <span className="text-muted-foreground"> · значення від {userLabel(event.credentialOwnerUserId)}</span>
               ) : null}
               {event.errorCode ? <span className="block font-mono text-xs">{event.errorCode}</span> : null}
             </span>
@@ -5027,7 +5067,7 @@ export function SecretEventsTab({
           className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
           onClick={() => setShowAll(true)}
         >
-          Show all activity
+          Показати всю активність
         </button>
       ) : null}
     </div>

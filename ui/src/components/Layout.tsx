@@ -296,16 +296,16 @@ export function Layout({ sidebarSections }: { sidebarSections?: ReactNode }) {
     <AppsMobileNav />
   ) : null;
   const mobileDrawerContextualLabel = isAgentChatRoute
-    ? "Chats"
+    ? "Чати"
     : shellRoute.builtInContextualSurface === "agent"
-      ? "Agent"
+      ? "Агент"
       : isCompanySettingsRoute
-        ? "Settings"
+        ? "Налаштування"
         : appDetailApplicationId || isAppsRoute || isToolsRoute
-          ? "Apps"
+          ? "Застосунки"
           : shellRoute.builtInContextualSurface === "skills"
-            ? "Skills"
-            : routeSidebarSlot?.displayName ?? "Section";
+            ? "Навички"
+            : routeSidebarSlot?.displayName ?? "Розділ";
   const defaultMobileDrawerPane: "workspace" | "contextual" =
     hasSecondarySidebar && mobileContextualNav == null ? "contextual" : "workspace";
   const [mobileDrawerPane, setMobileDrawerPane] = useState<"workspace" | "contextual">(defaultMobileDrawerPane);
@@ -403,8 +403,8 @@ export function Layout({ sidebarSections }: { sidebarSections?: ReactNode }) {
     });
     if (bounce) {
       pushToast?.({
-        title: `${matchedCompany.name} is archived`,
-        body: `Switched to ${bounce.name}.`,
+        title: `${matchedCompany.name} архівовано`,
+        body: `Перемкнуто на ${bounce.name}.`,
         tone: "info",
         dedupeKey: `archived-company-bounce:${matchedCompany.id}`,
       });
@@ -590,7 +590,7 @@ export function Layout({ sidebarSections }: { sidebarSections?: ReactNode }) {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-(--z-200) focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        Skip to Main Content
+        Перейти до основного вмісту
       </a>
       <WorktreeBanner />
       <DevRestartBanner devServer={health?.devServer} />
@@ -730,7 +730,7 @@ export function Layout({ sidebarSections }: { sidebarSections?: ReactNode }) {
           data-slot="mobile-drawer-backdrop"
           className={uiStyle("fixed inset-0 z-40 bg-black/50", "fixed inset-0 z-40 bg-scrim")}
           onClick={() => setSidebarOpen(false)}
-          aria-label="Close sidebar"
+          aria-label="Закрити бічну панель"
         />
       )}
       {isMobile ? (
@@ -762,7 +762,7 @@ export function Layout({ sidebarSections }: { sidebarSections?: ReactNode }) {
                 {mobileDrawerPane === "contextual" ? (
                   <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 ) : null}
-                <span className="truncate">Workspace</span>
+                <span className="truncate">Робочий простір</span>
               </button>
               <button
                 type="button"

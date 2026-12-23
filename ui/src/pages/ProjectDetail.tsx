@@ -121,17 +121,17 @@ function ProjectTilePicker({
         <button
           type="button"
           className="shrink-0 rounded-lg cursor-pointer hover:ring-2 hover:ring-foreground/20 transition-(--tp-box-shadow)"
-          aria-label="Change project icon and color"
+          aria-label="Змінити іконку та колір проєкту"
         >
           <ProjectTile color={color} icon={icon} size="md" />
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-3" align="start">
         {/* Icon search + grid */}
-        <p className="text-xs font-medium text-muted-foreground mb-2">Icon</p>
+        <p className="text-xs font-medium text-muted-foreground mb-2">Іконка</p>
         <Input
-          aria-label={uiRefresh ? "Search icons" : undefined}
-          placeholder="Search icons..."
+          aria-label={uiRefresh ? "Пошук іконок" : undefined}
+          placeholder="Пошук іконок..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="mb-2 h-8 text-sm"
@@ -154,13 +154,13 @@ function ProjectTilePicker({
             </button>
           ))}
           {filteredIcons.length === 0 && (
-            <p className={`${uiStyle("col-span-7", "col-span-full")} text-xs text-muted-foreground text-center py-2`}>No icons match</p>
+            <p className={`${uiStyle("col-span-7", "col-span-full")} text-xs text-muted-foreground text-center py-2`}>Іконок не знайдено</p>
           )}
         </div>
 
         {/* Color swatches */}
         <div className="mt-3 border-t border-border pt-3">
-          <p className="text-xs font-medium text-muted-foreground mb-2">Color</p>
+          <p className="text-xs font-medium text-muted-foreground mb-2">Колір</p>
           <div className="grid grid-cols-5 gap-1.5">
             {[null, ...PROJECT_COLORS].map((swatch) => (
               <ColorSwatch
@@ -169,8 +169,8 @@ function ProjectTilePicker({
                 color={swatch}
                 selected={swatch === color}
                 onSelect={() => onSelectColor(swatch)}
-                label={swatch ? `Select color ${swatch}` : "Reset to neutral gray"}
-                title={swatch ? undefined : "Neutral (default)"}
+                label={swatch ? `Вибрати колір ${swatch}` : "Скинути до нейтрального сірого"}
+                title={swatch ? undefined : "Нейтральний (за замовчуванням)"}
               >
                 {!swatch && <ProjectTile color={null} size="sm" />}
               </ColorSwatch>
@@ -259,7 +259,7 @@ function ProjectIssuesList({ projectId, companyId, issuesQuery }: { projectId: s
   const updateIssue = useUpdateIssueMutation({ companyId, invalidateKeys: [queryKeys.issues.listByProject(companyId, projectId), queryKeys.issues.list(companyId)] });
   const viewStateKey = "paperclip:project-issues-view";
   const { searchWithinLoadedIssues, onSearchChange, onClickCapture } = useProjectBoardSearchScope(viewStateKey, companyId, issues);
-  if (issuesView.kind === "error") return <QueryErrorState error={issuesView.error} action="load project tasks" onRetry={issuesView.retry} retrying={issuesView.isFetching} />;
+  if (issuesView.kind === "error") return <QueryErrorState error={issuesView.error} action="завантажити завдання проєкту" onRetry={issuesView.retry} retrying={issuesView.isFetching} />;
   return <div onClickCapture={onClickCapture}><IssuesList issues={issues ?? []} isLoading={issuesView.kind === "loading" || issuesView.kind === "reconnecting"} agents={agents} projects={projects} liveIssueIds={liveIssueIds} projectId={projectId} searchWithinLoadedIssues={searchWithinLoadedIssues} onSearchChange={onSearchChange} enableAgentCreatedVisibilityFilter toolbarPresentation="collection" viewStateKey={viewStateKey} onUpdateIssue={(id, data) => updateIssue.mutate({ id, data })} /></div>;
 }
 
@@ -272,7 +272,7 @@ function ProjectPluginOperationsList({ projectId, companyId, pluginKey, issuesQu
   const updateIssue = useUpdateIssueMutation({ companyId, invalidateKeys: [queryKeys.issues.listPluginOperationsByProject(companyId, projectId, originKindPrefix), queryKeys.issues.listByProject(companyId, projectId), queryKeys.issues.list(companyId)] });
   const viewStateKey = `paperclip:project-plugin-operations-view:${pluginKey}`;
   const { searchWithinLoadedIssues, onSearchChange, onClickCapture } = useProjectBoardSearchScope(viewStateKey, companyId, issues);
-  if (issuesView.kind === "error") return <QueryErrorState error={issuesView.error} action="load project tasks" onRetry={issuesView.retry} retrying={issuesView.isFetching} />;
+  if (issuesView.kind === "error") return <QueryErrorState error={issuesView.error} action="завантажити завдання проєкту" onRetry={issuesView.retry} retrying={issuesView.isFetching} />;
   return <div onClickCapture={onClickCapture}><IssuesList issues={issues ?? []} isLoading={issuesView.kind === "loading" || issuesView.kind === "reconnecting"} agents={agents} projects={projects} liveIssueIds={liveIssueIds} projectId={projectId} searchWithinLoadedIssues={searchWithinLoadedIssues} onSearchChange={onSearchChange} toolbarPresentation="collection" viewStateKey={viewStateKey} onUpdateIssue={(id, data) => updateIssue.mutate({ id, data })} /></div>;
 }
 
@@ -493,7 +493,7 @@ export function ProjectDetail() {
       projectsApi.update(projectLookupRef, data, resolvedCompanyId ?? lookupCompanyId),
     onSuccess: (updated, data) => {
       const notice = configurationWarningMessages(updated);
-      if (notice) pushToast({ title: "Project saved", body: notice, tone: "warn" });
+      if (notice) pushToast({ title: "Проєкт збережено", body: notice, tone: "warn" });
       invalidateProject(updated);
       if (data.visibility !== undefined) queryClient.invalidateQueries({ queryKey: ["issues"] });
     },
@@ -508,17 +508,17 @@ export function ProjectDetail() {
       ),
     onSuccess: (updatedProject, archived) => {
       invalidateProject(archived ? null : updatedProject);
-      const name = updatedProject?.name ?? project?.name ?? "Project";
+      const name = updatedProject?.name ?? project?.name ?? "Проєкт";
       if (archived) {
-        pushToast({ title: `"${name}" has been archived`, tone: "success" });
+        pushToast({ title: `«${name}» заархівовано`, tone: "success" });
         navigate("/dashboard");
       } else {
-        pushToast({ title: `"${name}" has been unarchived`, tone: "success" });
+        pushToast({ title: `«${name}» розархівовано`, tone: "success" });
       }
     },
     onError: (_, archived) => {
       pushToast({
-        title: archived ? "Failed to archive project" : "Failed to unarchive project",
+        title: archived ? "Не вдалося заархівувати проєкт" : "Не вдалося розархівувати проєкт",
         tone: "error",
       });
     },
@@ -526,7 +526,7 @@ export function ProjectDetail() {
 
   const uploadImage = useMutation({
     mutationFn: async (file: File) => {
-      if (!resolvedCompanyId) throw new Error("No organization selected");
+      if (!resolvedCompanyId) throw new Error("Організацію не вибрано");
       return assetsApi.uploadImage(resolvedCompanyId, file, `projects/${projectLookupRef || "draft"}`);
     },
   });
@@ -560,8 +560,8 @@ export function ProjectDetail() {
 
   useEffect(() => {
     setBreadcrumbs([
-      { label: "Projects", href: "/projects" },
-      { label: project?.name ?? routeProjectRef ?? "Project" },
+      { label: "Проєкти", href: "/projects" },
+      { label: project?.name ?? routeProjectRef ?? "Проєкт" },
     ]);
   }, [setBreadcrumbs, project, routeProjectRef]);
 
@@ -646,7 +646,7 @@ export function ProjectDetail() {
     try {
       const updated = await projectsApi.update(projectLookupRef, data, resolvedCompanyId ?? lookupCompanyId);
       const notice = configurationWarningMessages(updated);
-      if (notice) pushToast({ title: "Project saved", body: notice, tone: "warn" });
+      if (notice) pushToast({ title: "Проєкт збережено", body: notice, tone: "warn" });
       invalidateProject(updated);
       if (data.visibility !== undefined) queryClient.invalidateQueries({ queryKey: ["issues"] });
       if (fieldSaveRequestIds.current[field] !== requestId) return;
@@ -752,7 +752,7 @@ export function ProjectDetail() {
 
   if (isLoading || projectView.kind === "reconnecting") return <PageSkeleton variant="detail" />;
   if (projectView.kind === "error") {
-    return <QueryErrorState size="page" error={error} action="load this project" onRetry={projectView.retry} retrying={projectView.isFetching} />;
+    return <QueryErrorState size="page" error={error} action="завантажити цей проєкт" onRetry={projectView.retry} retrying={projectView.isFetching} />;
   }
   if (!project) return null;
   const showLeftProjectNotice =
@@ -792,7 +792,7 @@ export function ProjectDetail() {
       {showLeftProjectNotice ? (
         <div className={`flex flex-wrap items-center gap-3 border ${uiStyle("border-yellow-300/35 bg-yellow-300/10 px-3 py-2 text-sm text-yellow-900 dark:text-yellow-100", "border-warning/30 bg-warning-surface px-3 py-2 text-sm text-warning")}`}>
           <p className="min-w-0 flex-1">
-            You left this project. It no longer appears in your sidebar.
+            Ви покинули цей проєкт. Він більше не відображається на вашій бічній панелі.
           </p>
           <MembershipAction
             compact
@@ -816,7 +816,7 @@ export function ProjectDetail() {
           <button
             type="button"
             className={uiStyle("h-6 w-6 shrink-0 text-yellow-900/70 hover:text-yellow-900 dark:text-yellow-100/70 dark:hover:text-yellow-100", "h-6 w-6 shrink-0 text-warning hover:text-foreground")}
-            aria-label="Dismiss project membership notice"
+            aria-label="Закрити сповіщення про членство в проєкті"
             onClick={() => setDismissedLeftProjectIds((current) => new Set(current).add(project.id))}
           >
             ×
@@ -842,13 +842,13 @@ export function ProjectDetail() {
           {project.pauseReason === "budget" ? (
             <div className={`inline-flex items-center gap-2 rounded-full border ${uiStyle("border-red-500/30 bg-red-500/10 px-3 py-1 text-(length:--text-micro) font-medium uppercase tracking-(--tracking-caps) text-red-800 dark:text-red-200", "border-destructive/30 bg-danger-surface px-3 py-1 text-(length:--text-micro) font-medium uppercase tracking-(--tracking-caps) text-destructive")}`}>
               <span className={uiStyle("h-2 w-2 rounded-full bg-red-400", "h-2 w-2 rounded-full bg-destructive")} />
-              Paused by budget hard stop
+              Призупинено через жорсткий ліміт бюджету
             </div>
           ) : null}
           {project.managedByPlugin ? (
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1 text-(length:--text-micro) font-medium text-muted-foreground">
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: project.color ?? "var(--project-seed)" }} />
-              Managed by {project.managedByPlugin.pluginDisplayName}
+              Керується {project.managedByPlugin.pluginDisplayName}
             </div>
           ) : null}
         </div>
@@ -874,8 +874,8 @@ export function ProjectDetail() {
         companyId={resolvedCompanyId}
         scopeKind="project"
         scopeId={project.id}
-        title="Project summary"
-        description="Summarizer keeps the latest project status, next step, and operator-needed items here."
+        title="Зведення проєкту"
+        description="Сумаризатор зберігає тут останній статус проєкту, наступний крок та елементи, що потребують уваги оператора."
       />
 
       <PluginSlotOutlet
@@ -896,11 +896,11 @@ export function ProjectDetail() {
       <Tabs value={activeTab ?? "list"} onValueChange={(value) => handleTabChange(value as ProjectTab)}>
         <PageTabBar
           items={[
-            { value: "list", label: "Tasks" },
-            ...(project.managedByPlugin ? [{ value: "plugin-operations", label: "Plugin operations" }] : []),
-            ...(showWorkspacesTab ? [{ value: "workspaces", label: "Workspaces" }] : []),
-            { value: "configuration", label: "Configuration" },
-            { value: "budget", label: "Budget" },
+            { value: "list", label: "Завдання" },
+            ...(project.managedByPlugin ? [{ value: "plugin-operations", label: "Операції плагіна" }] : []),
+            ...(showWorkspacesTab ? [{ value: "workspaces", label: "Робочі простори" }] : []),
+            { value: "configuration", label: "Конфігурація" },
+            { value: "budget", label: "Бюджет" },
             ...pluginTabItems.map((item) => ({ value: item.value, label: item.label })),
           ]}
           align="start"
@@ -927,7 +927,7 @@ export function ProjectDetail() {
           workspaceTabFailure ? (
             <QueryErrorState
               error={workspaceTabFailure.error}
-              action="load workspaces"
+              action="завантажити робочі простори"
               onRetry={workspaceTabFailure.retry}
               retrying={workspaceTabFailure.isFetching}
             />
@@ -940,7 +940,7 @@ export function ProjectDetail() {
             />
           )
         ) : (
-          <p className="text-sm text-muted-foreground">Loading workspaces...</p>
+          <p className="text-sm text-muted-foreground">Завантаження робочих просторів...</p>
         )
       ) : null}
 

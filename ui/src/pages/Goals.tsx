@@ -18,7 +18,7 @@ export function Goals() {
   const { setBreadcrumbs } = useBreadcrumbs();
 
   useEffect(() => {
-    setBreadcrumbs([{ label: "Goals" }]);
+    setBreadcrumbs([{ label: "Цілі" }]);
   }, [setBreadcrumbs]);
 
   const goalsQuery = useQuery({
@@ -35,7 +35,7 @@ export function Goals() {
   );
 
   if (!selectedCompanyId) {
-    return <EmptyState placement="upper" icon={Target} message="Select an organization to view goals." />;
+    return <EmptyState placement="upper" icon={Target} message="Виберіть організацію, щоб переглянути цілі." />;
   }
 
   // Keep a loaded list on screen through a failed refetch; only a real
@@ -48,7 +48,7 @@ export function Goals() {
       <QueryErrorState
         size="page"
         error={goalsView.error}
-        action="load goals"
+        action="завантажити цілі"
         onRetry={goalsView.retry}
         retrying={goalsView.isFetching}
       />
@@ -60,8 +60,8 @@ export function Goals() {
       {goals && goals.length === 0 && (
         <EmptyState placement="upper"
           icon={Target}
-          message="No goals yet."
-          action="Add Goal"
+          message="Цілей ще немає."
+          action="Додати ціль"
           onAction={() => openNewGoal()}
         />
       )}
@@ -71,7 +71,7 @@ export function Goals() {
           <div className="flex items-center justify-start">
             <Button size="sm" variant="outline" onClick={() => openNewGoal()}>
               <Plus className="h-3.5 w-3.5 mr-1.5" />
-              New Goal
+              Нова ціль
             </Button>
           </div>
           <GoalTree goals={goals} goalLink={(goal) => `/goals/${goal.id}`} />

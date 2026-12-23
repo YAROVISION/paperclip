@@ -101,8 +101,8 @@ export function buildRoutineGroups(
         const positionCompare = leftPosition - rightPosition;
         if (positionCompare !== 0) return positionCompare;
 
-        const labelCompare = (leftFolder?.name ?? "Unknown folder").localeCompare(
-          rightFolder?.name ?? "Unknown folder",
+        const labelCompare = (leftFolder?.name ?? "Невідома папка").localeCompare(
+          rightFolder?.name ?? "Невідома папка",
           undefined,
           { sensitivity: "base" },
         );
@@ -110,7 +110,7 @@ export function buildRoutineGroups(
       })
       .map((key) => ({
         key,
-        label: key === "__unfiled" ? "Unfiled" : (folderById.get(key)?.name ?? "Unknown folder"),
+        label: key === "__unfiled" ? "Без папки" : (folderById.get(key)?.name ?? "Невідома папка"),
         items: groups[key]!,
       }));
   }
@@ -119,13 +119,13 @@ export function buildRoutineGroups(
     const groups = groupBy(routines, (routine) => routine.projectId ?? "__no_project");
     return Object.keys(groups)
       .sort((left, right) => {
-        const leftLabel = left === "__no_project" ? "No project" : (projectById.get(left)?.name ?? "Unknown project");
-        const rightLabel = right === "__no_project" ? "No project" : (projectById.get(right)?.name ?? "Unknown project");
+        const leftLabel = left === "__no_project" ? "Без проєкту" : (projectById.get(left)?.name ?? "Невідомий проєкт");
+        const rightLabel = right === "__no_project" ? "Без проєкту" : (projectById.get(right)?.name ?? "Невідомий проєкт");
         return leftLabel.localeCompare(rightLabel);
       })
       .map((key) => ({
         key,
-        label: key === "__no_project" ? "No project" : (projectById.get(key)?.name ?? "Unknown project"),
+        label: key === "__no_project" ? "Без проєкту" : (projectById.get(key)?.name ?? "Невідомий проєкт"),
         items: groups[key]!,
       }));
   }
@@ -133,13 +133,13 @@ export function buildRoutineGroups(
   const groups = groupBy(routines, (routine) => routine.assigneeAgentId ?? "__unassigned");
   return Object.keys(groups)
     .sort((left, right) => {
-      const leftLabel = left === "__unassigned" ? "Unassigned" : (agentById.get(left)?.name ?? "Unknown agent");
-      const rightLabel = right === "__unassigned" ? "Unassigned" : (agentById.get(right)?.name ?? "Unknown agent");
+      const leftLabel = left === "__unassigned" ? "Не призначено" : (agentById.get(left)?.name ?? "Невідомий агент");
+      const rightLabel = right === "__unassigned" ? "Не призначено" : (agentById.get(right)?.name ?? "Невідомий агент");
       return leftLabel.localeCompare(rightLabel);
     })
     .map((key) => ({
       key,
-      label: key === "__unassigned" ? "Unassigned" : (agentById.get(key)?.name ?? "Unknown agent"),
+      label: key === "__unassigned" ? "Не призначено" : (agentById.get(key)?.name ?? "Невідомий агент"),
       items: groups[key]!,
     }));
 }
@@ -161,7 +161,7 @@ export function buildRoutineSections(
     .filter((group) => group.items.length > 0)
     .map((group) => (
       builtInRoutines.length > 0 && groupByValue === "none" && group.key === "__all"
-        ? { ...group, label: "Custom routines" }
+        ? { ...group, label: "Користувацькі рутини" }
         : group
     ));
 
@@ -171,7 +171,7 @@ export function buildRoutineSections(
     ...customGroups,
     {
       key: builtInRoutineGroupKey,
-      label: "Built-in routines",
+      label: "Вбудовані рутини",
       items: builtInRoutines,
     },
   ];
@@ -238,7 +238,7 @@ export function Routines() {
   const folderSelection = normalizeFolderSelection(searchParams.get("folder"));
 
   useEffect(() => {
-    setBreadcrumbs([{ label: "Routines" }]);
+    setBreadcrumbs([{ label: "Рутини" }]);
   }, [setBreadcrumbs]);
 
   const trimmedQuery = query.trim();
@@ -358,8 +358,8 @@ export function Routines() {
           ]);
         } catch (moveError) {
           pushToast({
-            title: "Folder created, move failed",
-            body: describeError(moveError, { action: "move the selected routines" }).body,
+            title: "Папку створено, але не вдалося перемістити",
+            body: describeError(moveError, { action: "перемістити вибрані рутини" }).body,
             tone: "error",
           });
           return;
@@ -367,12 +367,12 @@ export function Routines() {
       } else {
         setFolderSelection(folder.id);
       }
-      pushToast({ title: "Folder created", body: folder.name, tone: "success" });
+      pushToast({ title: "Папку створено", body: folder.name, tone: "success" });
     },
     onError: (mutationError) => {
       pushToast({
-        title: "Failed to save folder",
-        body: describeError(mutationError, { action: "save the folder" }).body,
+        title: "Не вдалося зберегти папку",
+        body: describeError(mutationError, { action: "зберегти папку" }).body,
         tone: "error",
       });
     },
@@ -387,8 +387,8 @@ export function Routines() {
     },
     onError: (mutationError) => {
       pushToast({
-        title: "Folder save failed",
-        body: describeError(mutationError, { action: "update the folder" }).body,
+        title: "Не вдалося зберегти папку",
+        body: describeError(mutationError, { action: "оновити папку" }).body,
         tone: "error",
       });
     },
@@ -402,12 +402,12 @@ export function Routines() {
         queryClient.invalidateQueries({ queryKey: queryKeys.routines.list(selectedCompanyId!) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.folders.list(selectedCompanyId!, "routine") }),
       ]);
-      pushToast({ title: "Folder deleted", body: "Items moved to Unfiled.", tone: "success" });
+      pushToast({ title: "Папку видалено", body: "Елементи переміщено до «Без папки».", tone: "success" });
     },
     onError: (mutationError) => {
       pushToast({
-        title: "Folder delete failed",
-        body: describeError(mutationError, { action: "delete the folder" }).body,
+        title: "Не вдалося видалити папку",
+        body: describeError(mutationError, { action: "видалити папку" }).body,
         tone: "error",
       });
     },
@@ -423,8 +423,8 @@ export function Routines() {
     },
     onError: (mutationError) => {
       pushToast({
-        title: "Move failed",
-        body: describeError(mutationError, { action: "move the routine" }).body,
+        title: "Не вдалося перемістити",
+        body: describeError(mutationError, { action: "перемістити рутину" }).body,
         tone: "error",
       });
     },
@@ -445,8 +445,8 @@ export function Routines() {
     },
     onError: (mutationError) => {
       pushToast({
-        title: "Failed to update routine",
-        body: describeError(mutationError, { action: "update the routine" }).body,
+        title: "Не вдалося оновити рутину",
+        body: describeError(mutationError, { action: "оновити рутину" }).body,
         tone: "error",
       });
     },
@@ -482,8 +482,8 @@ export function Routines() {
     },
     onError: (mutationError) => {
       pushToast({
-        title: "Routine run failed",
-        body: describeError(mutationError, { action: "start the routine run" }).body,
+        title: "Не вдалося запустити рутину",
+        body: describeError(mutationError, { action: "запустити рутину" }).body,
         tone: "error",
       });
     },
@@ -519,7 +519,7 @@ export function Routines() {
     [liveRuns, routineExecutionIssues],
   );
   const recentRunsIssueLinkState = useMemo(
-    () => createIssueDetailLocationState("Recent Runs", "/routines?tab=runs", "issues"),
+    () => createIssueDetailLocationState("Останні запуски", "/routines?tab=runs", "issues"),
     [],
   );
   const updateIssue = useUpdateIssueMutation({
@@ -570,8 +570,8 @@ export function Routines() {
   function handleToggleEnabled(routine: RoutineListItem, enabled: boolean) {
     if (!enabled && !routine.assigneeAgentId) {
       pushToast({
-        title: "Default agent required",
-        body: "Set a default agent before enabling routine automation.",
+        title: "Потрібен агент за замовчуванням",
+        body: "Призначте агента за замовчуванням перед увімкненням автоматизації рутини.",
         tone: "warn",
       });
       return;
@@ -590,7 +590,7 @@ export function Routines() {
   }
 
   if (!selectedCompanyId) {
-    return <EmptyState placement="upper" icon={Repeat} message="Select an organization to view routines." />;
+    return <EmptyState placement="upper" icon={Repeat} message="Виберіть організацію для перегляду рутин." />;
   }
 
   if (streamlinedUiEnabled && legacyRunsRequested) {
@@ -608,14 +608,14 @@ export function Routines() {
       <div className="min-w-0 max-w-full space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Routines</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Рутини</h1>
             <p className="text-sm text-muted-foreground">
-              Recurring work definitions that materialize into auditable execution tasks.
+              Визначення повторюваних робіт, що перетворюються на завдання виконання з можливістю аудиту.
             </p>
           </div>
           <Button onClick={openCreateRoutine}>
             <Plus className="mr-2 h-4 w-4" />
-            Create routine
+            Створити рутину
           </Button>
         </div>
         <Tabs value={activeTab} onValueChange={handleLegacyTabChange}>
@@ -624,8 +624,8 @@ export function Routines() {
             value={activeTab}
             onValueChange={handleLegacyTabChange}
             items={[
-              { value: "routines", label: "Routines" },
-              { value: "runs", label: "Recent Runs" },
+              { value: "routines", label: "Рутини" },
+              { value: "runs", label: "Останні запуски" },
             ]}
           />
         </Tabs>
@@ -649,7 +649,7 @@ export function Routines() {
   const emptyList = sortedRoutines.length === 0;
   return (
     <div className={cn("min-w-0 max-w-full space-y-6", emptyList && "empty-state-page")}>
-      <h1 className="sr-only">Routines</h1>
+      <h1 className="sr-only">Рутини</h1>
       <RoutinesToolbar
         query={query} onQueryChange={query => updateRoutineView({ query })}
         sortField={routineViewState.sortField} sortDir={routineViewState.sortDir} groupBy={routineViewState.groupBy}
@@ -671,8 +671,8 @@ export function Routines() {
             value={activeTab}
             onValueChange={handleLegacyTabChange}
             items={[
-              { value: "routines", label: "Routines" },
-              { value: "runs", label: "Recent Runs" },
+              { value: "routines", label: "Рутини" },
+              { value: "runs", label: "Останні запуски" },
             ]}
           />
         </Tabs>
@@ -683,7 +683,7 @@ export function Routines() {
           <FolderChip
             result={railFolderResult}
             selection={folderSelection}
-            allLabel="All routines"
+            allLabel="Усі рутини"
             onClick={() => setMobileFoldersOpen(true)}
           />
         </div>
@@ -701,7 +701,7 @@ export function Routines() {
       {routinesView.kind === "error" ? (
         <QueryErrorState
           error={routinesView.error}
-          action="load routines"
+          action="завантажити рутини"
           onRetry={routinesView.retry}
           retrying={routinesView.isFetching}
         />
@@ -710,7 +710,7 @@ export function Routines() {
       {debouncedQuery.length > 0 && searchRoutinesView.kind === "error" ? (
         <QueryErrorState
           error={searchRoutinesView.error}
-          action="search routines"
+          action="знайти рутини"
           size="inline"
           onRetry={searchRoutinesView.retry}
           retrying={searchRoutinesView.isFetching}
@@ -718,12 +718,12 @@ export function Routines() {
       ) : null}
 
       {companyMembersView.kind === "error" ? (
-        <QueryErrorState error={companyMembersView.error} action="load responsible people" size="inline"
+        <QueryErrorState error={companyMembersView.error} action="завантажити відповідальних осіб" size="inline"
           onRetry={companyMembersView.retry} retrying={companyMembersView.isFetching} />
       ) : null}
 
       {routineViewState.groupBy === "folder" && foldersView.kind === "error" ? (
-        <QueryErrorState error={foldersView.error} action="load routine folders"
+        <QueryErrorState error={foldersView.error} action="завантажити папки рутин"
           onRetry={foldersView.retry} retrying={foldersView.isFetching} />
       ) : null}
 
@@ -732,8 +732,8 @@ export function Routines() {
             <FolderRail
               result={railFolderResult}
               selection={folderSelection}
-              allLabel="All routines"
-              itemLabelPlural="routines"
+              allLabel="Усі рутини"
+              itemLabelPlural="рутини"
               loading={foldersLoading}
               onSelect={setFolderSelection}
               onCreate={() => openCreateFolder()}
@@ -750,20 +750,20 @@ export function Routines() {
           {routineViewState.groupBy === "folder" && routineFolders && !hasRoutineFolders && !foldersLoading && visibleRoutines.length > 0 ? (
             <AllUnfiledBanner
               storageKey={`paperclip:routines-folder-nudge:${selectedCompanyId ?? "none"}`}
-              itemLabelPlural="routines"
+              itemLabelPlural="рутини"
               onCreateFolder={() => openCreateFolder()}
             />
           ) : null}
           {visibleRoutines.length === 0 && !routineViewState.statuses.length ? (
-            <EmptyState placement="upper" message="No active routines." action="New routine" onAction={openCreateRoutine} />
+            <EmptyState placement="upper" message="Немає активних рутин." action="Нова рутина" onAction={openCreateRoutine} />
           ) : sortedRoutines.length === 0 ? (
             <EmptyState placement="upper"
-              message={query.trim() ? "No routines match your search." : routineFilterKeys.some(key => routineViewState[key].length) || folderSelection === "all" ? "No routines match this view." : "This folder is empty."}
-              action={folderSelection !== "all" ? "New routine in this folder" : undefined}
+              message={query.trim() ? "Жодна рутина не відповідає вашому запиту." : routineFilterKeys.some(key => routineViewState[key].length) || folderSelection === "all" ? "Жодна рутина не відповідає цьому поданню." : "Ця папка порожня."}
+              action={folderSelection !== "all" ? "Нова рутина в цій папці" : undefined}
               onAction={openCreateRoutine}
             />
           ) : (
-            <RoutineTable columns={routineViewState.columns} label="Routines" grouped>
+            <RoutineTable columns={routineViewState.columns} label="Рутини" grouped>
               {routineSections.map((group) => {
                 const isOpen = !routineViewState.collapsedGroups.includes(group.key);
                 return (
@@ -805,13 +805,13 @@ export function Routines() {
                               const previousFolderId = routine.folderId ?? null;
                               moveRoutineToFolder.mutate({ itemId: routine.id, folderId });
                               pushToast({
-                                title: "Routine moved",
+                                title: "Рутину переміщено",
                                 body: folderId
-                                  ? `Moved "${routine.title}" to ${routineFolders?.folders.find((folder) => folder.id === folderId)?.name ?? "folder"}.`
-                                  : `Moved "${routine.title}" to Unfiled.`,
+                                  ? `Переміщено «${routine.title}» до ${routineFolders?.folders.find((folder) => folder.id === folderId)?.name ?? "папки"}.`
+                                  : `Переміщено «${routine.title}» до «Без папки».`,
                                 tone: "success",
                                 action: {
-                                  label: "Undo",
+                                  label: "Скасувати",
                                   onClick: () => moveRoutineToFolder.mutate({ itemId: routine.id, folderId: previousFolderId }),
                                 },
                               });
@@ -843,7 +843,7 @@ export function Routines() {
       <DeleteFolderDialog
         open={deleteFolderTarget !== null}
         folder={deleteFolderTarget}
-        itemLabelPlural="routines"
+        itemLabelPlural="рутини"
         pending={deleteFolder.isPending}
         onOpenChange={(open) => {
           if (!open) setDeleteFolderTarget(null);
@@ -857,8 +857,8 @@ export function Routines() {
         onOpenChange={setMobileFoldersOpen}
         result={railFolderResult}
         selection={folderSelection}
-        allLabel="All routines"
-        itemLabelPlural="Routines"
+        allLabel="Усі рутини"
+        itemLabelPlural="Рутини"
         onSelect={setFolderSelection}
         onCreate={() => openCreateFolder()}
       />

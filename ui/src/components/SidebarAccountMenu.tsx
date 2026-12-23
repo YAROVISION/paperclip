@@ -244,7 +244,7 @@ export function SidebarAccountMenu({
 
             <FlyoutOptions className="flex flex-col gap-0.5 border-t border-border p-2.5">
               <MenuAction
-                label="Settings"
+                label="Налаштування"
                 icon={Settings}
                 href="/company/settings"
                 onClick={closeNavigationChrome}

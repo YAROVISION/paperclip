@@ -175,34 +175,34 @@ function FinanceSummaryCard({
   return (
     <Card>
       <CardHeader className="px-5 pt-5 pb-2">
-        <CardTitle className="text-base">Finance ledger</CardTitle>
+        <CardTitle className="text-base">Фінансовий реєстр</CardTitle>
         <CardDescription>
-          Account-level charges that do not map to a single inference request.
+          Списання на рівні облікового запису, які не прив'язані до окремого запиту інференсу.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 px-5 pb-5 pt-2 sm:grid-cols-2 xl:grid-cols-4">
         <MetricTile
-          label="Debits"
+          label="Списання"
           value={formatCents(debitCents)}
-          subtitle={`${eventCount} total event${eventCount === 1 ? "" : "s"} in range`}
+          subtitle={`${eventCount} ${eventCount % 10 === 1 && eventCount % 100 !== 11 ? "подія" : eventCount % 10 >= 2 && eventCount % 10 <= 4 && (eventCount % 100 < 10 || eventCount % 100 >= 20) ? "події" : "подій"} за період`}
           icon={ArrowUpRight}
         />
         <MetricTile
-          label="Credits"
+          label="Зарахування"
           value={formatCents(creditCents)}
-          subtitle="Refunds, offsets, and credit returns"
+          subtitle="Повернення коштів, взаємозаліки та кредитні повернення"
           icon={ArrowDownLeft}
         />
         <MetricTile
-          label="Net"
+          label="Сальдо"
           value={formatCents(netCents)}
-          subtitle="Debit minus credit for the selected period"
+          subtitle="Списання мінус зарахування за вибраний період"
           icon={ReceiptText}
         />
         <MetricTile
-          label="Estimated"
+          label="Орієнтовно"
           value={formatCents(estimatedDebitCents)}
-          subtitle="Estimated debits that are not yet invoice-authoritative"
+          subtitle="Орієнтовні списання, ще не підтверджені рахунком"
           icon={Coins}
         />
       </CardContent>
@@ -266,7 +266,7 @@ export function Costs({
   } = useDateRange();
 
   useEffect(() => {
-    if (!embedded) setBreadcrumbs([{ label: "Costs" }]);
+    if (!embedded) setBreadcrumbs([{ label: "Витрати" }]);
   }, [embedded, setBreadcrumbs]);
 
   useEffect(() => {
@@ -744,7 +744,7 @@ export function Costs({
         value: "all",
         label: (
           <span className="flex items-center gap-1.5">
-            <span>All providers</span>
+            <span>Усі провайдери</span>
             {providerKeys.length > 0 ? (
               <>
                 <span className="font-mono text-xs text-muted-foreground">{formatTokens(allTokens)}</span>
@@ -776,7 +776,7 @@ export function Costs({
         value: "all",
         label: (
           <span className="flex items-center gap-1.5">
-            <span>All billers</span>
+            <span>Усі постачальники</span>
             {billerKeys.length > 0 ? (
               <>
                 <span className="font-mono text-xs text-muted-foreground">{formatTokens(allTokens)}</span>
@@ -838,7 +838,7 @@ export function Costs({
       (activeMainTab === "billers" && (providerPlaceholder || billerPlaceholder)));
 
   if (!selectedCompanyId) {
-    return <EmptyState icon={DollarSign} message="Select an organization to view costs." />;
+    return <EmptyState icon={DollarSign} message="Виберіть організацію для перегляду витрат." />;
   }
 
   const showOverviewLoading = (costSummaryLoading || costOverviewLoading) && customReady;
@@ -855,11 +855,11 @@ export function Costs({
   return (
     <div className="min-w-0 max-w-full space-y-6">
       {scopedAgentError && (
-        <p role="alert" className="text-sm text-destructive">Could not load agent details. Totals below show recorded organization costs.</p>
+        <p role="alert" className="text-sm text-destructive">Не вдалося завантажити дані агента. Підсумки нижче показують зафіксовані витрати організації.</p>
       )}
       {museUsageUnavailable && (
         <p role="status" className="text-sm text-muted-foreground">
-          {scopedAgent.name}'s Muse activity has no reported usage or cost. Totals below show recorded organization charges only. Paperclip cannot enforce a Muse spend ceiling.
+          Активність Muse агента {scopedAgent.name} не має звітів про використання чи витрати. Підсумки нижче показують лише зафіксовані нарахування організації. Paperclip не може застосувати ліміт витрат для Muse.
         </p>
       )}
       {showSummaryChrome ? (
@@ -867,13 +867,13 @@ export function Costs({
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
               {embedded ? (
-                <h2 className="text-lg font-semibold text-foreground">Costs</h2>
+                <h2 className="text-lg font-semibold text-foreground">Витрати</h2>
               ) : (
-                <h1 className="text-3xl font-semibold tracking-tight">Costs</h1>
+                <h1 className="text-3xl font-semibold tracking-tight">Витрати</h1>
               )}
             </div>
 
-            <div data-canonical-toolbar="cost-range" role="toolbar" aria-label="Cost date range" className="flex flex-wrap items-center gap-2">
+            <div data-canonical-toolbar="cost-range" role="toolbar" aria-label="Діапазон дат витрат" className="flex flex-wrap items-center gap-2">
               {PRESET_KEYS.map((key) => (
                 <Button
                   key={key}
@@ -896,7 +896,7 @@ export function Costs({
                 onChange={(event) => setCustomFrom(event.target.value)}
                 className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
               />
-              <span className="text-sm text-muted-foreground">to</span>
+              <span className="text-sm text-muted-foreground">до</span>
               <input
                 type="date"
                 value={customTo}
@@ -908,12 +908,12 @@ export function Costs({
 
           {financeSummary?.currencies?.some((row) => row.currency !== "USD") && (
             <p role="status" className="text-sm text-muted-foreground">
-              Finance headline totals are USD only. Other currencies are listed separately; no exchange-rate conversion is applied.
+              Зведені фінансові підсумки наведено лише в USD. Інші валюти зазначено окремо; конвертація за обмінним курсом не застосовується.
             </p>
           )}
           {isUpdatingPeriod && (
             <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
-              Updating figures for the selected period — showing previous period while loading…
+              Оновлення показників за вибраний період — під час завантаження показано попередній період…
             </p>
           )}
           <div
@@ -921,59 +921,59 @@ export function Costs({
             className={cn("grid gap-3 sm:grid-cols-2 xl:grid-cols-5 transition-opacity", isUpdatingPeriod && "opacity-70")}
           >
             <MetricTile
-              label="API spend"
+              label="Витрати API"
               value={subscriptions ? subscriptions.api.unpricedEventCount === subscriptions.api.eventCount && subscriptions.api.eventCount > 0 ? "—" : formatCents(Number(subscriptions.api.costCents)) : "—"}
               subtitle={subscriptions ? <div className="space-y-1">
                 <CostEstimateLabel eventCount={subscriptions.api.eventCount} estimatedEventCount={subscriptions.api.estimatedEventCount} />
                 <div><SubscriptionTokenUsage usage={subscriptions.api} /></div>
-              </div> : subscriptionError ? "API usage is unavailable" : "API usage is loading"}
+              </div> : subscriptionError ? "Використання API недоступне" : "Завантаження використання API"}
               icon={DollarSign}
             />
             <SubscriptionCostCard key={companyId} companyId={companyId} report={subscriptions} error={subscriptionError} onChanged={invalidateSubscriptions} />
             <MetricTile
-              label="Budget"
+              label="Бюджет"
               value={activeBudgetIncidents.length > 0 ? String(activeBudgetIncidents.length) : (
                 costSummary?.budgetCents && costSummary.budgetCents > 0
                   ? preset === "mtd" ? `${costSummary.utilizationPercent}%` : formatCents(costSummary.budgetCents)
-                  : "Open"
+                  : "Без ліміту"
               )}
               subtitle={
                 activeBudgetIncidents.length > 0
-                  ? `${budgetData?.pausedAgentCount ?? 0} agents paused · ${budgetData?.pausedProjectCount ?? 0} projects paused`
+                  ? `Призупинено агентів: ${budgetData?.pausedAgentCount ?? 0} · призупинено проєктів: ${budgetData?.pausedProjectCount ?? 0}`
                   : costSummary?.budgetCents && costSummary.budgetCents > 0
-                    ? preset === "mtd" ? `${formatCents(costSummary.spendCents)} of ${formatCents(costSummary.budgetCents)} this month` : "Monthly limit"
-                    : "No monthly cap configured"
+                    ? preset === "mtd" ? `${formatCents(costSummary.spendCents)} з ${formatCents(costSummary.budgetCents)} цього місяця` : "Місячний ліміт"
+                    : "Місячний ліміт не налаштовано"
               }
               icon={Coins}
             />
             <MetricTile
-              label="Recorded charges"
+              label="Зафіксовані нарахування"
               value={financeSummary ? formatCents(financeSummary.netCents) : "—"}
               subtitle={financeSummary ? (
                 <>
-                  <span className="block whitespace-nowrap">{formatCents(financeSummary.debitCents)} debits</span>
-                  <span className="block whitespace-nowrap">{formatCents(financeSummary.creditCents)} credits</span>
+                  <span className="block whitespace-nowrap">{formatCents(financeSummary.debitCents)} списань</span>
+                  <span className="block whitespace-nowrap">{formatCents(financeSummary.creditCents)} зарахувань</span>
                 </>
-              ) : "Financial data unavailable"}
+              ) : "Фінансові дані недоступні"}
               icon={ReceiptText}
             />
             <MetricTile
-              label="Finance events"
+              label="Фінансові події"
               value={financeSummary ? String(financeSummary.eventCount) : "—"}
-              subtitle={financeSummary ? `${formatCents(financeSummary.estimatedDebitCents)} estimated in range` : "Financial data unavailable"}
+              subtitle={financeSummary ? `${formatCents(financeSummary.estimatedDebitCents)} орієнтовно за період` : "Фінансові дані недоступні"}
               icon={ArrowUpRight}
             />
           </div>
-          {subscriptions && Number(subscriptions.subscription.costCents) > 0 && <p className="text-sm text-muted-foreground">Subscription accounts also have {formatCents(Number(subscriptions.subscription.costCents))} in recorded usage charges for this period, separate from monthly fees.</p>}
-          {subscriptions && subscriptions.unknown.eventCount > 0 && <p className="text-sm text-muted-foreground">Other billing usage: {formatTokens(subscriptions.unknown.inputTokens + subscriptions.unknown.cachedInputTokens + subscriptions.unknown.outputTokens)} tokens{Number(subscriptions.unknown.costCents) > 0 ? ` · ${formatCents(Number(subscriptions.unknown.costCents))} in recorded charges` : ""}, included in the inference ledger.</p>}
-          {subscriptionError && subscriptions && <p role="status" className="text-sm text-muted-foreground">Showing the last loaded API and subscription usage. Updates will resume automatically.</p>}
+          {subscriptions && Number(subscriptions.subscription.costCents) > 0 && <p className="text-sm text-muted-foreground">Облікові записи підписок також мають {formatCents(Number(subscriptions.subscription.costCents))} зафіксованих нарахувань за використання за цей період, окремо від щомісячної плати.</p>}
+          {subscriptions && subscriptions.unknown.eventCount > 0 && <p className="text-sm text-muted-foreground">Інше тарифіковане використання: {formatTokens(subscriptions.unknown.inputTokens + subscriptions.unknown.cachedInputTokens + subscriptions.unknown.outputTokens)} токенів{Number(subscriptions.unknown.costCents) > 0 ? ` · ${formatCents(Number(subscriptions.unknown.costCents))} у зафіксованих нарахуваннях` : ""}, включено до реєстру інференсу.</p>}
+          {subscriptionError && subscriptions && <p role="status" className="text-sm text-muted-foreground">Показано останні завантажені дані використання API та підписок. Оновлення відновляться автоматично.</p>}
           {discoverSubscriptions.error && <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <p>Connected accounts could not be checked. Existing subscription estimates are still shown.</p>
+            <p>Не вдалося перевірити підключені облікові записи. Поточні оцінки підписок усе ще показані.</p>
             {subscriptions?.canRefresh && <Button variant="outline" size="sm" disabled={discoverSubscriptions.isPending}
               onClick={() => {
                 subscriptionRefreshCooldownByCompany.set(companyId, Date.now());
                 discoverSubscriptions.mutate({ id: companyId, manual: true });
-              }}>Retry account check</Button>}
+              }}>Повторити перевірку облікових записів</Button>}
           </div>}
           {activeMainTab === "overview" && costSummary && (costSummary.unpricedEventCount > 0 || costSummary.pendingRunCount > 0 || (costSummary.unknownBillingEventCount ?? 0) > 0) && (
             <CostDataQualityNotice key={`${companyId}:${reportQueryFrom}:${reportQueryTo}`} companyId={companyId}
@@ -986,58 +986,58 @@ export function Costs({
 
       {budgetError && !budgetData ? (
         <p role="status" className="text-sm text-muted-foreground">
-          Budget data could not be loaded. Please try again shortly.
+          Не вдалося завантажити дані бюджету. Спробуйте ще раз пізніше.
         </p>
       ) : null}
       {(hasStaleSpendError || hasStaleFinanceError || (budgetData && budgetError) || providerError || billerError || weekError || weekBillerError || windowError) ? (
         <p role="status" className="text-sm text-muted-foreground">
-          Showing the last loaded data. Updates will resume automatically.
+          Показано останні завантажені дані. Оновлення відновляться автоматично.
         </p>
       ) : null}
 
-      {incidentMutation.error && <p role="alert" className="text-sm text-destructive">Could not update the budget. Check any pending runs or unpriced usage shown on this page, then try again.</p>}
+      {incidentMutation.error && <p role="alert" className="text-sm text-destructive">Не вдалося оновити бюджет. Перевірте запуски в очікуванні або нетарифіковане використання на цій сторінці та спробуйте ще раз.</p>}
       <Tabs className="min-w-0 max-w-full" value={activeMainTab} onValueChange={(value) => { setMainTab(value as typeof mainTab); setSearchParams(current => { const next = new URLSearchParams(current); next.set("tab", value); return next; }, { replace: true }); }}>
         {!lockTab ? (
           <div className="max-w-full overflow-x-auto pb-2">
             <TabsList variant="line" className="justify-start">
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              {!hideBudgetsTab ? <TabsTrigger value="budgets">Budgets</TabsTrigger> : null}
-              <TabsTrigger value="providers">Providers</TabsTrigger>
-              <TabsTrigger value="billers">Billers</TabsTrigger>
-              <TabsTrigger value="finance">Finance</TabsTrigger>
-              <TabsTrigger value="decisions">Decisions</TabsTrigger>
-              {!hideFastResponsesTab ? <TabsTrigger value="fast-responses">Fast responses</TabsTrigger> : null}
+              <TabsTrigger value="overview">Огляд</TabsTrigger>
+              {!hideBudgetsTab ? <TabsTrigger value="budgets">Бюджети</TabsTrigger> : null}
+              <TabsTrigger value="providers">Провайдери</TabsTrigger>
+              <TabsTrigger value="billers">Постачальники</TabsTrigger>
+              <TabsTrigger value="finance">Фінанси</TabsTrigger>
+              <TabsTrigger value="decisions">Рішення</TabsTrigger>
+              {!hideFastResponsesTab ? <TabsTrigger value="fast-responses">Швидкі відповіді</TabsTrigger> : null}
             </TabsList>
           </div>
         ) : null}
 
-        {!hideFastResponsesTab ? <TabsContent value="fast-responses" className="mt-4 min-w-0 max-w-full">{showCustomPrompt ? <p className="text-sm text-muted-foreground">Select a start and end date to load data.</p> : <FastResponseHistory companyId={companyId} from={from} to={to} />}</TabsContent> : null}
-        <TabsContent value="decisions" className="mt-4 min-w-0 max-w-full">{showCustomPrompt ? <p className="text-sm text-muted-foreground">Select a start and end date to load data.</p> : <DecisionHistory companyId={companyId} from={from} to={to} />}</TabsContent>
+        {!hideFastResponsesTab ? <TabsContent value="fast-responses" className="mt-4 min-w-0 max-w-full">{showCustomPrompt ? <p className="text-sm text-muted-foreground">Виберіть початкову та кінцеву дати для завантаження даних.</p> : <FastResponseHistory companyId={companyId} from={from} to={to} />}</TabsContent> : null}
+        <TabsContent value="decisions" className="mt-4 min-w-0 max-w-full">{showCustomPrompt ? <p className="text-sm text-muted-foreground">Виберіть початкову та кінцеву дати для завантаження даних.</p> : <DecisionHistory companyId={companyId} from={from} to={to} />}</TabsContent>
         <TabsContent value="overview" className="mt-4 min-w-0 max-w-full space-y-4">
           {showCustomPrompt ? (
-            <p className="text-sm text-muted-foreground">Select a start and end date to load data.</p>
+            <p className="text-sm text-muted-foreground">Виберіть початкову та кінцеву дати для завантаження даних.</p>
           ) : showOverviewLoading ? (
             <PageSkeleton variant="costs" />
           ) : overviewError ? (
-            <p className="text-sm text-destructive">Cost data could not be loaded. Please try again shortly.</p>
+            <p className="text-sm text-destructive">Не вдалося завантажити дані про витрати. Спробуйте ще раз пізніше.</p>
           ) : (
             <>
               <div className="grid min-w-0 gap-4 xl:grid-cols-(--gtc-32)">
                 <div className="min-w-0 max-w-full space-y-4">
                   <Card className="gap-3 py-4">
                     <CardHeader className="gap-0 px-5">
-                      <CardTitle className="text-base">By agent</CardTitle>
+                      <CardTitle className="text-base">За агентами</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2 px-5">
                       {(costOverview?.byAgent.length ?? 0) === 0 ? (
-                        <p className="text-sm text-muted-foreground">No cost events yet.</p>
+                        <p className="text-sm text-muted-foreground">Ще немає подій витрат.</p>
                       ) : (
                         costOverview?.byAgent.map((row) => {
                           const modelRows = agentModelRows.get(row.agentId) ?? [];
                           const isExpanded = expandedAgents.has(row.agentId);
                           const hasBreakdown = row.eventCount > 0 || modelRows.length > 0;
                           return (
-                            <div key={row.agentId ?? "services"} role="group" aria-label={`${row.agentName ?? row.agentId ?? "Paperclip services"} costs`} className="border border-border px-4 py-3">
+                            <div key={row.agentId ?? "services"} role="group" aria-label={`Витрати ${row.agentName ?? row.agentId ?? "сервісів Paperclip"}`} className="border border-border px-4 py-3">
                               <div
                                 className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", hasBreakdown ? "cursor-pointer select-none" : "")}
                                 onClick={() => hasBreakdown && toggleAgent(row.agentId)}
@@ -1050,17 +1050,17 @@ export function Costs({
                                   ) : (
                                     <span className="h-3 w-3 shrink-0" />
                                   )}
-                                  {row.agentId ? <AgentIdentity agent={{ id: row.agentId, name: row.agentName ?? row.agentId, appearance: row.agentAppearance }} size="sm" /> : <span className="font-medium">Paperclip services</span>}
+                                  {row.agentId ? <AgentIdentity agent={{ id: row.agentId, name: row.agentName ?? row.agentId, appearance: row.agentAppearance }} size="sm" /> : <span className="font-medium">Сервіси Paperclip</span>}
                                   {row.agentStatus === "terminated" ? <StatusBadge status="terminated" /> : null}
                                 </div>
                                 <div className="text-right text-sm tabular-nums">
                                   <CostAmount costCents={row.costCents} eventCount={row.eventCount} estimatedEventCount={row.estimatedEventCount} />
                                   <div className="text-xs text-muted-foreground">
-                                    in {formatTokens(row.inputTokens + row.cachedInputTokens)} ({formatTokens(row.cachedInputTokens)} cached) · out {formatTokens(row.outputTokens)}
+                                    вхід {formatTokens(row.inputTokens + row.cachedInputTokens)} ({formatTokens(row.cachedInputTokens)} кеш.) · вихід {formatTokens(row.outputTokens)}
                                   </div>
                                   {(row.apiRunCount > 0 || row.subscriptionRunCount > 0) ? (
                                     <div className="text-xs text-muted-foreground">
-                                      {"runs: "}
+                                      {"запуски: "}
                                       {row.apiRunCount > 0 ? `${row.apiRunCount} api` : "0 api"}
                                       {" · "}
                                       {row.subscriptionRunCount > 0
@@ -1075,7 +1075,7 @@ export function Costs({
                                 <div className="mt-3 space-y-2 border-l border-border pl-4">
                                   {agentModelError ? (
                                     <p role="status" className="text-xs text-muted-foreground">
-                                      Model breakdown could not be refreshed. Showing the last loaded data.
+                                      Не вдалося оновити деталізацію за моделями. Показано останні завантажені дані.
                                     </p>
                                   ) : null}
                                   {modelRows.map((modelRow) => {
@@ -1112,11 +1112,11 @@ export function Costs({
                                 </div>
                               ) : isExpanded && (agentModelLoading || agentModelFetching) ? (
                                 <div className="mt-3 border-l border-border pl-4 text-xs text-muted-foreground">
-                                  Loading model breakdown…
+                                  Завантаження деталізації за моделями…
                                 </div>
                               ) : isExpanded && agentModelError ? (
                                 <p role="alert" className="mt-3 border-l border-border pl-4 text-xs text-destructive">
-                                  Model breakdown could not be loaded. Please try again shortly.
+                                  Не вдалося завантажити деталізацію за моделями. Спробуйте ще раз пізніше.
                                 </p>
                               ) : null}
                             </div>
@@ -1127,7 +1127,7 @@ export function Costs({
                   </Card>
                   {userSpendError && (
                     <p role="status" className="text-sm text-muted-foreground">
-                      {userSpendData ? "User costs could not be refreshed. Showing the last loaded data." : "User costs could not be loaded. Please try again shortly."}
+                      {userSpendData ? "Не вдалося оновити витрати користувачів. Показано останні завантажені дані." : "Не вдалося завантажити витрати користувачів. Спробуйте ще раз пізніше."}
                     </p>
                   )}
                   {userSpendData && <CostByUserTable report={userSpendData} />}
@@ -1136,18 +1136,18 @@ export function Costs({
                 <div className="min-w-0 max-w-full space-y-4">
                   <Card className="gap-3 py-4">
                     <CardHeader className="gap-0 px-5">
-                      <CardTitle className="text-base">By project</CardTitle>
+                      <CardTitle className="text-base">За проєктами</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2 px-5">
                       {(costOverview?.byProject.length ?? 0) === 0 ? (
-                        <p className="text-sm text-muted-foreground">No project-attributed run costs yet.</p>
+                        <p className="text-sm text-muted-foreground">Ще немає витрат на запуски, прив'язаних до проєктів.</p>
                       ) : (
                         costOverview?.byProject.map((row, index) => (
                           <div
                             key={row.projectId ?? `unattributed-${index}`}
                             className="flex items-center justify-between gap-3 border border-border px-3 py-2 text-sm"
                           >
-                            <span className="truncate">{row.projectName ?? row.projectId ?? "Unattributed"}</span>
+                            <span className="truncate">{row.projectName ?? row.projectId ?? "Без проєкту"}</span>
                             <CostAmount costCents={row.costCents} eventCount={row.eventCount} estimatedEventCount={row.estimatedEventCount} />
                           </div>
                         ))
@@ -1162,7 +1162,7 @@ export function Costs({
                 <div className="space-y-3">
                   {policyMutation.error && (
                     <p role="alert" className="text-sm text-destructive">
-                      Could not update the budget policy. Review your settings and try again.
+                      Не вдалося оновити політику бюджету. Перевірте налаштування та спробуйте ще раз.
                     </p>
                   )}
                   <div className="grid gap-4 xl:grid-cols-2">
@@ -1203,7 +1203,7 @@ export function Costs({
                 />
               ) : (
                 <p role="status" className="text-sm text-muted-foreground">
-                  {financeSummaryLoading ? "Loading financial events…" : "Financial events could not be loaded. Please try again shortly."}
+                  {financeSummaryLoading ? "Завантаження фінансових подій…" : "Не вдалося завантажити фінансові події. Спробуйте ще раз пізніше."}
                 </p>
               )}
             </>
@@ -1211,41 +1211,41 @@ export function Costs({
         </TabsContent>
 
         <TabsContent value="budgets" className="mt-4 min-w-0 max-w-full space-y-4">
-          {policyMutation.error && <p role="alert" className="text-sm text-destructive">Could not update the budget policy. Review your settings and try again.</p>}
+          {policyMutation.error && <p role="alert" className="text-sm text-destructive">Не вдалося оновити політику бюджету. Перевірте налаштування та спробуйте ще раз.</p>}
           {budgetLoading ? (
             <PageSkeleton variant="costs" />
           ) : budgetError && !budgetData ? null : (
             <>
               <Card className="border-border/70 bg-(image:--gradient-extract-2)">
                 <CardHeader className="px-5 pt-5 pb-3">
-                  <CardTitle className="text-base">Budget control plane</CardTitle>
+                  <CardTitle className="text-base">Панель керування бюджетом</CardTitle>
                   <CardDescription>
-                    Hard-stop spend limits for agents and projects. Provider subscription quota stays separate and appears under Providers.
+                    Жорсткі ліміти витрат для агентів і проєктів. Квота підписок провайдерів враховується окремо та відображається на вкладці «Провайдери».
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-3 px-5 pb-5 pt-0 md:grid-cols-4">
                   <MetricTile
-                    label="Active incidents"
+                    label="Активні інциденти"
                     value={String(activeBudgetIncidents.length)}
-                    subtitle="Open soft or hard threshold crossings"
+                    subtitle="Відкриті перевищення м'яких або жорстких порогів"
                     icon={ReceiptText}
                   />
                   <MetricTile
-                    label="Pending approvals"
+                    label="Затвердження в очікуванні"
                     value={String(budgetData?.pendingApprovalCount ?? 0)}
-                    subtitle="Budget overrides awaiting review"
+                    subtitle="Перевищення бюджету, що очікують на розгляд"
                     icon={ArrowUpRight}
                   />
                   <MetricTile
-                    label="Paused agents"
+                    label="Призупинені агенти"
                     value={String(budgetData?.pausedAgentCount ?? 0)}
-                    subtitle="Agent heartbeats blocked by budget"
+                    subtitle="Пульсації агентів заблоковано бюджетом"
                     icon={Coins}
                   />
                   <MetricTile
-                    label="Paused projects"
+                    label="Призупинені проєкти"
                     value={String(budgetData?.pausedProjectCount ?? 0)}
-                    subtitle="Project execution blocked by budget"
+                    subtitle="Виконання проєктів заблоковано бюджетом"
                     icon={DollarSign}
                   />
                 </CardContent>
@@ -1254,9 +1254,9 @@ export function Costs({
               {activeBudgetIncidents.length > 0 ? (
                 <div className="space-y-3">
                   <div>
-                    <h2 className="text-lg font-semibold">Active incidents</h2>
+                    <h2 className="text-lg font-semibold">Активні інциденти</h2>
                     <p className="text-sm text-muted-foreground">
-                      Raise the budget or keep a hard stop paused. Dismiss a warning when no action is needed.
+                      Збільште бюджет або залиште жорстку зупинку на паузі. Відхиліть попередження, якщо дії не потрібні.
                     </p>
                   </div>
                   <div className="grid gap-4 xl:grid-cols-2">
@@ -1300,7 +1300,7 @@ export function Costs({
                             companyId,
                             scopeType: "company",
                             scopeId: companyId,
-                            scopeName: selectedCompany?.name ?? "Organization",
+                            scopeName: selectedCompany?.name ?? "Організація",
                             metric: "attempted_runs",
                             windowKind: "rolling_72h",
                             amount: 0,
@@ -1328,13 +1328,19 @@ export function Costs({
                   return (
                     <section key={scopeType} className="space-y-3">
                       <div>
-                        <h2 className="text-lg font-semibold capitalize">{scopeType === "company" ? "organization" : scopeType} budgets</h2>
+                        <h2 className="text-lg font-semibold">
+                          {scopeType === "company"
+                            ? "Бюджети організації"
+                            : scopeType === "agent"
+                              ? "Бюджети агентів"
+                              : "Бюджети проєктів"}
+                        </h2>
                         <p className="text-sm text-muted-foreground">
                           {scopeType === "company"
-                            ? "Organization-wide spend and pre-lease attempted-run cap policies."
+                            ? "Загальноорганізаційні політики витрат і лімітів спроб запуску."
                             : scopeType === "agent"
-                              ? "Recurring monthly spend policies for individual agents."
-                              : "Lifetime spend policies for execution-bound projects."}
+                              ? "Повторювані місячні політики витрат для окремих агентів."
+                              : "Загальні політики витрат для проєктів, обмежених виконанням."}
                         </p>
                       </div>
                       <div className="grid gap-4 xl:grid-cols-2">
@@ -1362,7 +1368,7 @@ export function Costs({
                 {budgetPolicies.length === 0 ? (
                   <Card>
                     <CardContent className="px-5 py-8 text-sm text-muted-foreground">
-                      No budget policies yet. Set agent and project budgets from their detail pages, or use the existing organization monthly budget control.
+                      Ще немає політик бюджету. Налаштуйте бюджети агентів і проєктів на їхніх сторінках або скористайтеся наявним контролем місячного бюджету організації.
                     </CardContent>
                   </Card>
                 ) : null}
@@ -1373,7 +1379,7 @@ export function Costs({
 
         <TabsContent value="providers" className="mt-4 min-w-0 max-w-full space-y-4">
           {showCustomPrompt ? (
-            <p className="text-sm text-muted-foreground">Select a start and end date to load data.</p>
+            <p className="text-sm text-muted-foreground">Виберіть початкову та кінцеву дати для завантаження даних.</p>
           ) : (
             <>
               <Tabs className="min-w-0 max-w-full" value={effectiveProvider} onValueChange={setActiveProvider}>
@@ -1381,7 +1387,7 @@ export function Costs({
 
                 <TabsContent value="all" className="mt-4">
                   {providers.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No cost events in this period.</p>
+                    <p className="text-sm text-muted-foreground">Немає подій витрат за цей період.</p>
                   ) : (
                     <div className="grid gap-4 md:grid-cols-2">
                       {providers.map((provider) => (
@@ -1434,7 +1440,7 @@ export function Costs({
 
         <TabsContent value="billers" className="mt-4 min-w-0 max-w-full space-y-4">
           {showCustomPrompt ? (
-            <p className="text-sm text-muted-foreground">Select a start and end date to load data.</p>
+            <p className="text-sm text-muted-foreground">Виберіть початкову та кінцеву дати для завантаження даних.</p>
           ) : (
             <>
               <Tabs className="min-w-0 max-w-full" value={effectiveBiller} onValueChange={setActiveBiller}>
@@ -1442,7 +1448,7 @@ export function Costs({
 
                 <TabsContent value="all" className="mt-4">
                   {billers.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No billable events in this period.</p>
+                    <p className="text-sm text-muted-foreground">Немає тарифікованих подій за цей період.</p>
                   ) : (
                     <div className="grid gap-4 md:grid-cols-2">
                       {billers.map((biller) => {
@@ -1488,14 +1494,14 @@ export function Costs({
         </TabsContent>
 
         <TabsContent value="finance" className="mt-4 min-w-0 max-w-full space-y-4">
-          {financeSummary?.providerReportedCentsExact !== undefined && <p className="text-sm text-muted-foreground">Provider API cost reports: {formatCents(financeSummary.providerReportedCents ?? 0)}. Report totals overlap invoices and run estimates and are shown separately from recorded charges.</p>}
+          {financeSummary?.providerReportedCentsExact !== undefined && <p className="text-sm text-muted-foreground">Звіти про витрати API провайдерів: {formatCents(financeSummary.providerReportedCents ?? 0)}. Підсумки звітів перетинаються з рахунками та оцінками запусків і показані окремо від зафіксованих нарахувань.</p>}
 
           {showCustomPrompt ? (
-            <p className="text-sm text-muted-foreground">Select a start and end date to load data.</p>
+            <p className="text-sm text-muted-foreground">Виберіть початкову та кінцеву дати для завантаження даних.</p>
           ) : (financeSummaryLoading || financeBreakdownLoading) && (!financeSummary || !financeBreakdown) ? (
             <PageSkeleton variant="costs" />
           ) : (!financeSummary && financeSummaryError) || (!financeBreakdown && financeBreakdownError) ? (
-            <p className="text-sm text-destructive">Financial events could not be loaded. Please try again shortly.</p>
+            <p className="text-sm text-destructive">Не вдалося завантажити фінансові події. Спробуйте ще раз пізніше.</p>
           ) : (
             <>
               <FinanceSummaryCard
@@ -1510,12 +1516,12 @@ export function Costs({
                 <div className="min-w-0 space-y-4">
                   <Card>
                     <CardHeader className="px-5 pt-5 pb-2">
-                      <CardTitle className="text-base">By biller</CardTitle>
-                      <CardDescription>Account-level financial events grouped by who charged or credited them.</CardDescription>
+                      <CardTitle className="text-base">За постачальниками</CardTitle>
+                      <CardDescription>Фінансові події рівня облікового запису, згруповані за тим, хто їх списав або зарахував.</CardDescription>
                     </CardHeader>
                     <CardContent className="grid gap-4 px-5 pb-5 pt-2 md:grid-cols-2">
                       {(financeBreakdown?.byBiller.length ?? 0) === 0 ? (
-                        <p className="text-sm text-muted-foreground">No finance events yet.</p>
+                        <p className="text-sm text-muted-foreground">Ще немає фінансових подій.</p>
                       ) : (
                         financeBreakdown?.byBiller.map((row) => <FinanceBillerCard key={`${row.biller}:${row.currency}`} row={row} />)
                       )}

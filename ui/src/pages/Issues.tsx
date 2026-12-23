@@ -307,7 +307,7 @@ function OrganizationIssues({
   const issueLinkState = useMemo(
     () =>
       createIssueDetailLocationState(
-        "Tasks",
+        "Задачі",
         `${location.pathname}${location.search}${location.hash}`,
         "issues",
       ),
@@ -315,7 +315,7 @@ function OrganizationIssues({
   );
 
   useEffect(() => {
-    setBreadcrumbs([{ label: "Tasks" }]);
+    setBreadcrumbs([{ label: "Задачі" }]);
   }, [setBreadcrumbs]);
 
   const issuePageSize = workspaceIdFilter ? WORKSPACE_FILTER_ISSUE_LIMIT : ISSUES_PAGE_SIZE;
@@ -394,17 +394,17 @@ function OrganizationIssues({
       <EmptyState
         icon={CircleDot}
         message={streamlinedUiEnabled
-          ? "Select an organization to view tasks."
-          : "Select a company to view tasks."}
+          ? "Оберіть організацію для перегляду задач."
+          : "Оберіть компанію для перегляду задач."}
       />
     );
   }
 
   if (archiveView === "archived" && !userId) return identitySettled
-    ? <EmptyState icon={CircleDot} message="Sign in to view archived tasks." />
-    : <p role="status">Loading archived tasks…</p>;
+    ? <EmptyState icon={CircleDot} message="Увійдіть, щоб переглядати архівовані задачі." />
+    : <p role="status">Завантаження архівованих задач…</p>;
 
-  if (issuesView.kind === "error") return <QueryErrorState size="page" error={issuesView.error} action="load tasks" onRetry={issuesView.retry} retrying={issuesView.isFetching} />;
+  if (issuesView.kind === "error") return <QueryErrorState size="page" error={issuesView.error} action="завантажити задачі" onRetry={issuesView.retry} retrying={issuesView.isFetching} />;
 
   return (
     <div>
@@ -415,7 +415,7 @@ function OrganizationIssues({
           data-testid="issues-filter-updating"
           className="mb-2 text-xs text-muted-foreground"
         >
-          Updating tasks…
+          Оновлення задач…
         </div>
       ) : null}
       <div aria-busy={isFilterUpdating || undefined}>

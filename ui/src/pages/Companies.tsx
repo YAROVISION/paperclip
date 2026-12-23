@@ -98,7 +98,7 @@ export function Companies() {
   });
 
   useEffect(() => {
-    setBreadcrumbs([{ label: "Organizations" }]);
+    setBreadcrumbs([{ label: "Організації" }]);
   }, [setBreadcrumbs]);
 
   function startEdit(companyId: string, currentName: string) {
@@ -122,15 +122,15 @@ export function Companies() {
         {isCloud ? null : (
           <Button size="sm" onClick={() => openOnboarding()}>
             <Plus className="h-3.5 w-3.5 mr-1.5" />
-            New Organization
+            Нова організація
           </Button>
         )}
       </div>
 
       <div className="min-h-6">
-        {loading && <p className="text-sm text-muted-foreground">Loading organizations...</p>}
+        {loading && <p className="text-sm text-muted-foreground">Завантаження організацій...</p>}
         {error ? (
-          <QueryErrorState size="inline" error={error} action="load organizations" onRetry={() => void retryCompanies()} />
+          <QueryErrorState size="inline" error={error} action="завантажити організації" onRetry={() => void retryCompanies()} />
         ) : null}
       </div>
 
@@ -212,7 +212,13 @@ export function Companies() {
                               : "bg-muted text-muted-foreground"
                         }`}
                       >
-                        {company.status}
+                        {company.status === "active"
+                          ? "активна"
+                          : company.status === "paused"
+                            ? "призупинена"
+                            : company.status === "archived"
+                              ? "архівована"
+                              : company.status}
                       </Badge>
                       <Button
                         variant="ghost"
@@ -251,7 +257,7 @@ export function Companies() {
                         onClick={() => startEdit(company.id, company.name)}
                       >
                         <Pencil className="h-3.5 w-3.5" />
-                        Rename
+                        Перейменувати
                       </DropdownMenuItem>
                       {company.status === "archived" && canArchive && (
                         <DropdownMenuItem
@@ -259,7 +265,7 @@ export function Companies() {
                           onClick={() => unarchiveMutation.mutate(company.id)}
                         >
                           <ArchiveRestore className="h-3.5 w-3.5" />
-                          Unarchive
+                          Розархівувати
                         </DropdownMenuItem>
                       )}
                       {canDelete && (
@@ -270,7 +276,7 @@ export function Companies() {
                             onClick={() => setConfirmDeleteId(company.id)}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                            Delete Organization
+                            Видалити організацію
                           </DropdownMenuItem>
                         </>
                       )}
@@ -284,13 +290,23 @@ export function Companies() {
                 <div className="flex items-center gap-1.5">
                   <Users className="h-3.5 w-3.5" />
                   <span>
-                    {agentCount} {agentCount === 1 ? "agent" : "agents"}
+                    {agentCount}{" "}
+                    {agentCount % 10 === 1 && agentCount % 100 !== 11
+                      ? "агент"
+                      : agentCount % 10 >= 2 && agentCount % 10 <= 4 && (agentCount % 100 < 10 || agentCount % 100 >= 20)
+                        ? "агенти"
+                        : "агентів"}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <CircleDot className="h-3.5 w-3.5" />
                   <span>
-                    {issueCount} {issueCount === 1 ? "task" : "tasks"}
+                    {issueCount}{" "}
+                    {issueCount % 10 === 1 && issueCount % 100 !== 11
+                      ? "завдання"
+                      : issueCount % 10 >= 2 && issueCount % 10 <= 4 && (issueCount % 100 < 10 || issueCount % 100 >= 20)
+                        ? "завдання"
+                        : "завдань"}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 tabular-nums">
@@ -299,12 +315,12 @@ export function Companies() {
                     {formatCents(company.spentMonthlyCents)}
                     {company.budgetMonthlyCents > 0
                       ? <> / {formatCents(company.budgetMonthlyCents)} <span className="text-xs">({budgetPct}%)</span></>
-                      : <span className="text-xs ml-1">Unlimited budget</span>}
+                      : <span className="text-xs ml-1">Безлімітний бюджет</span>}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 ml-auto">
                   <Calendar className="h-3.5 w-3.5" />
-                  <span>Created {relativeTime(company.createdAt)}</span>
+                  <span>Створено {relativeTime(company.createdAt)}</span>
                 </div>
               </div>
 
@@ -315,7 +331,7 @@ export function Companies() {
                   onClick={(e) => e.stopPropagation()}
                 >
                   <p className="text-sm text-destructive font-medium">
-                    Delete this organization and all its data? This cannot be undone.
+                    Видалити цю організацію та всі її дані? Цю дію неможливо скасувати.
                   </p>
                   <div className="flex items-center gap-2 ml-4 shrink-0">
                     <Button
@@ -324,7 +340,7 @@ export function Companies() {
                       onClick={() => setConfirmDeleteId(null)}
                       disabled={deleteMutation.isPending}
                     >
-                      Cancel
+                      Скасувати
                     </Button>
                     <Button
                       variant="destructive"
@@ -332,7 +348,7 @@ export function Companies() {
                       onClick={() => deleteMutation.mutate(company.id)}
                       disabled={deleteMutation.isPending}
                     >
-                      {deleteMutation.isPending ? "Deleting…" : "Delete"}
+                      {deleteMutation.isPending ? "Видалення…" : "Видалити"}
                     </Button>
                   </div>
                 </div>

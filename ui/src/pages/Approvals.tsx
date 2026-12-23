@@ -31,7 +31,7 @@ export function Approvals() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    setBreadcrumbs([{ label: "Approvals" }]);
+    setBreadcrumbs([{ label: "Затвердження" }]);
   }, [setBreadcrumbs]);
 
   const approvalsQuery = useQuery({
@@ -59,7 +59,7 @@ export function Approvals() {
       navigate(`/approvals/${id}?resolved=approved`);
     },
     onError: (err) => {
-      setActionError(describeError(err, { action: "approve this request" }).body);
+      setActionError(describeError(err, { action: "затвердити цей запит" }).body);
     },
   });
 
@@ -70,7 +70,7 @@ export function Approvals() {
       queryClient.invalidateQueries({ queryKey: queryKeys.approvals.list(selectedCompanyId!) });
     },
     onError: (err) => {
-      setActionError(describeError(err, { action: "reject this request" }).body);
+      setActionError(describeError(err, { action: "відхилити цей запит" }).body);
     },
   });
 
@@ -85,7 +85,7 @@ export function Approvals() {
   ).length;
 
   if (!selectedCompanyId) {
-    return <p className="text-sm text-muted-foreground">Select an organization first.</p>;
+    return <p className="text-sm text-muted-foreground">Спочатку виберіть організацію.</p>;
   }
 
   // Keep loaded approvals on screen through a failed refetch; only a real
@@ -98,7 +98,7 @@ export function Approvals() {
       <QueryErrorState
         size="page"
         error={approvalsView.error}
-        action="load approvals"
+        action="завантажити затвердження"
         onRetry={approvalsView.retry}
         retrying={approvalsView.isFetching}
       />
@@ -113,7 +113,7 @@ export function Approvals() {
             value={statusFilter}
             onValueChange={(v) => navigate(`/approvals/${v}`)}
             items={[
-              { value: "pending", label: <>Pending{pendingCount > 0 && (
+              { value: "pending", label: <>Очікують{pendingCount > 0 && (
                 <Badge variant="ghost" className={cn(
                   "ml-1.5 px-1.5 text-(length:--text-nano)",
                   uiStyle("bg-yellow-500/20 text-yellow-500", "bg-warning-surface text-warning")
@@ -121,7 +121,7 @@ export function Approvals() {
                   {pendingCount}
                 </Badge>
               )}</> },
-              { value: "all", label: "All" },
+              { value: "all", label: "Усі" },
             ]}
           />
         </Tabs>
@@ -133,7 +133,7 @@ export function Approvals() {
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <ShieldCheck className="h-8 w-8 text-muted-foreground/30 mb-3" />
           <p className="text-sm text-muted-foreground">
-            {statusFilter === "pending" ? "No pending approvals." : "No approvals yet."}
+            {statusFilter === "pending" ? "Немає затверджень, що очікують." : "Ще немає затверджень."}
           </p>
         </div>
       )}
